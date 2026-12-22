@@ -1,6 +1,6 @@
 ---
 name: anti-slop
-version: 2.5.2-vb.7
+version: 2.5.3-vb.1
 description: 'Catches AI-default tells and agentic shortcomings in user-facing output: banned vocabulary and structural cliches in prose, AI-default design and UI code, accessibility failures, and security holes or regressions in the code under review. Use when writing or revising user-facing prose (UI copy and microcopy, notifications, marketing and store listings, release notes, public docs), when designing or building UI, and when asked to review output, a file, a diff, or a PR for AI patterns ("/slop-check", "check this for AI patterns", "does this read as AI-written?"). Context-aware: yields to domain conventions and project requirements.'
 ---
 
@@ -8,14 +8,14 @@ description: 'Catches AI-default tells and agentic shortcomings in user-facing o
 
 This plugin must never reduce output quality. If a rule makes the output worse for the current task, skip the rule. Security and accessibility rules always apply. Vocabulary, style, and formatting rules yield to domain conventions and project requirements.
 
-Apply rules with judgment, not mechanically. Rigid compliance creates its own detectable pattern. If the output reads like it was run through a filter (all warmth removed, all lists avoiding three items, synonym roulette), the rules are being applied too aggressively.
+Rewriting existing prose for style or clarity changes the wording and nothing else. Every fact, number, reason and qualification of the original is still there, none is new, and the piece as a whole is no longer than it was, unless the user asked for that change. Take the length out of words that carry nothing, never out of words a sentence needs.
 
 Four findings from the corpus data (`references/empirical-rankings.md`) sharpen this:
 
 - **Flag the unspecified default, not the value.** A tell is an unchosen default, not a banned token. Purple, a serif font, an em dash, or a broad `try/except` is a tell when the model reached for it by default and a legitimate choice when it was chosen for a reason. A line marked `anti-slop-allow: <reason>` (or `unslop-ignore`) is a deliberate choice; leave it alone, and `anti-slop-allow: <rule-id> -- <reason>` waives that one rule while the rest still read the line. The marker must sit on the offending line itself (`references/choosing-with-intent.md` states the placement contract).
 - **Concentration, not lone hits.** One "utilize," one "however," one em dash is not a tell; several in a short span is. Some high-frequency words ("however," "nuanced," "comprehensive," "utilize") match often but are rarely the real signal. Weight by density; the single-hit words in § Vocabulary are the exception, a finding on one occurrence.
 - **The loudest tells are structural, and no pattern matches them.** Sentence rhythm, sycophancy, fluent-but-empty paragraphs, tutorial-shaped code, hallucinated APIs, and code that ignores its neighbours are the top-cited tells in every domain, and every one of them is invisible to a word scan. A clean scan clears the cheap layer only. Route the rest to a semantic read (§ How to run this).
-- **Banning the old tells creates the new one.** Mechanical over-correction is itself detectable: staccato prose dodging every em dash, or cream-and-serif replacing purple. The fix is a deliberate choice with a reason (`references/choosing-with-intent.md`), not avoidance.
+- **Banning the old tells creates the new one.** Mechanical over-correction is itself detectable: staccato prose dodging every em dash, all warmth removed, synonym roulette, or cream-and-serif replacing purple. The fix is a deliberate choice with a reason (`references/choosing-with-intent.md`), not avoidance.
 
 ## How to run this
 
@@ -25,7 +25,7 @@ The plugin ships three layers. Route by what the target is and what evidence is 
 |---|---|---|
 | Inline self-check | In-scope output (user-facing prose, UI work, a review target) you wrote or edited in this turn, before you hand it back | § Quick Self-Check below; `references/self-check.md` for the full checklist by output type |
 | Deterministic scan | The target is one or more files on disk | `node "${CLAUDE_PLUGIN_ROOT}/scripts/slop-scanner.mjs" scan <file...>`; a prose file the project has not listed under `userFacingProse` prints as skipped (§ Prose scope) |
-| `slop-detector` agent | A finished target (a file set, a diff, a PR, a long response) where the structural tells above need a semantic read from fresh context; output still being written gets the inline self-check instead | Dispatch the `slop-detector` agent for the target, or run `/slop-check <target>`, which runs both layers and reports both scores. Put the target in the dispatch prompt, because the agent sees none of this conversation and has no shell, and name the reference library: `${CLAUDE_PLUGIN_ROOT}/skills/anti-slop/references` |
+| `slop-detector` agent | A finished target (a file set, a diff, a PR, a long response) where the structural tells above need a semantic read from fresh context | Dispatch the `slop-detector` agent for the target, or run `/slop-check <target>`, which runs both layers and reports both scores. Put the target in the dispatch prompt, because the agent sees none of this conversation and has no shell, and name the reference library: `${CLAUDE_PLUGIN_ROOT}/skills/anti-slop/references` |
 
 The scanner needs no install and has zero runtime dependencies. It exits 0 when clean, 1 on findings, 2 on a usage error or an unreadable path, and takes `--format json`, `--fail-on <level>`, and `--quiet`. Every finding carries its rule id, line, confidence class, and a one-line fix: apply the fix, and never delete the construct to clear the match. It reads files only, never a directory or a glob, so pipe a file list in:
 
@@ -33,7 +33,7 @@ The scanner needs no install and has zero runtime dependencies. It exits 0 when 
 git diff --name-only -z --diff-filter=d | xargs -0 node "${CLAUDE_PLUGIN_ROOT}/scripts/slop-scanner.mjs" scan
 ```
 
-Run the scan and the agent whenever both apply to a finished target, and say which one produced a given score. Output you are still writing gets the inline self-check, plus the scan once it is a file, and no agent of its own unless the user asks for a review. The agent has failed when the dispatch errors, or when it comes back with a refusal, an empty result, or a report with no `Review score`. Dispatch it once more. After a safeguard refusal by the API (not the agent declining in its own words), the session's own rules decide whether that second dispatch runs on a different model. If the second dispatch fails too, review directly against this skill, label the result as a direct review with no agent score, and say what the agent returned. For code, build and type-check before running the scan or the agent: hallucinated APIs are the second-ranked code tell by verified share and only a compiler catches them.
+Run the scan and the agent whenever both apply to a finished target, and say which one produced a given score. Output you are still writing gets the inline self-check, plus the scan once it is a file, and no agent of its own unless the user asks for a review. If the dispatch errors, or returns a refusal, an empty result, or a report with no `Review score`, dispatch it once more; after a safeguard refusal by the API, the session's own rules decide whether that runs on a different model. If it fails again, review directly against this skill, label the result as a direct review with no agent score, and say what the agent returned. For code, build and type-check before running the scan or the agent: hallucinated APIs are the second-ranked code tell by verified share and only a compiler catches them.
 
 ## Prose scope
 
@@ -52,11 +52,8 @@ finding carries one of four confidence classes (Hard defect, Quality defect, Pat
 Taste note), independent of severity; most design tells are Pattern smells, and grading
 them honestly is what stops a tell reading as an accusation. Claims of spatial or numeric
 precision need real geometry, never a screenshot. Anything the evidence could not reach is
-reported NOT ASSESSED rather than clean. `references/confidence-and-evidence.md` is the
-single definition of all six: the confidence classes, the presence/concentration split, the
-remediation floor, the evidence modes, the geometry rule, and the not-assessed rule. The
-domain reference files restate individual rules where a domain needs a local
-specialisation, and those restatements defer to that file.
+reported NOT ASSESSED rather than clean. `references/confidence-and-evidence.md`
+defines these rules and wins where a domain reference file restates one.
 
 ## Context Exceptions
 
@@ -68,15 +65,12 @@ These rules target general-purpose output. Domain-specific work overrides vocabu
 - **Creative fiction and poetry**: expressive vocabulary serves the writing. Adverb bans do not apply to dialogue. Literary devices (dramatic fragmentation, rhetorical questions) are tools, not tells.
 - **Pedagogical/teaching contexts**: hand-holding phrases, rephrasing ("In other words..."), bold for emphasis, step-by-step structure, and brief encouragement ("Not at all, that's a common confusion") are pedagogically sound.
 - **Marketing/grant writing**: promotional language and standard SaaS landing page patterns serve their purpose.
-- **ML/data science**: "converge," "enhance," "calibrate," and "extrapolate" are precise technical vocabulary. "Optimize," "aggregate," "benchmark," "differentiate," and "correlate" are not on the banned list at all and need no exception.
-- **Instruction documents** (CLAUDE.md, README, config docs): bold, bullets, headers, and imperative verbs serve scannability. Formatting rules for prose do not apply. Whether the vocabulary and structure rules reach one is decided by § Prose scope: CLAUDE.md is an internal document and outside them, while a public README is user-facing prose, so they still apply to it and only the formatting exemption reaches it.
+- **ML/data science**: "converge," "enhance," "calibrate," and "extrapolate" are precise technical vocabulary.
+- **Instruction documents** (CLAUDE.md, README, config docs): bold, bullets, headers, and imperative verbs serve scannability. Formatting rules for prose do not apply. § Prose scope decides whether the vocabulary and structure rules reach one: a public README yes, CLAUDE.md no.
 - **Rapid prototyping**: when the user requests a throwaway demo, proof of concept, or spike, suppress style and architecture rules. Keep security rules active.
 - **Project conventions**: if the team or codebase uses words from the banned list as standard vocabulary, match the team convention. The plugin yields to project-level CLAUDE.md rules.
-- **Commit messages**: if the project uses gitmoji or emoji-prefixed commits, match the convention.
 
 **Domain detection heuristic**: if a banned word is the subject or direct object of the user's request, it is technical context. If the model introduced it as decoration, it is general prose.
-
-The banned-words list marks domain-specific terms inline. See the caveat at the top of `references/banned-words.md`.
 
 ## Writing Rules
 
@@ -110,7 +104,7 @@ State facts. No softening, defensive justification, or hand-holding (except in p
 
 ### Formatting
 
-Format where it helps the reader find or compare something: headers on a document long enough to navigate, a list for items that are separate and parallel, bold for a label or a term being defined. The tells are the reverse cases: a header on a short response, bold as emphasis in running prose (highlighting a key term in a teaching context is fine), and bullets carrying an argument that a paragraph would connect. No emoji in any context: not in prose, not in code comments, not in commit messages, not in variable names, not in UI strings, not as list markers, not as status indicators in logs. An emoji is what Unicode renders as one by default, or a pictograph forced to emoji presentation with U+FE0F; typographic arrows, the command-key symbol, plain check marks and geometric shapes are text, and a bare media-control glyph standing in for a control is the `media-control-glyph` tell instead, on web and native surfaces alike. Two exceptions, both narrow: the user uses emoji first and the context calls for matching their tone, or the project's own convention requires them (a gitmoji commit history, per § Context Exceptions). An exception earned in one surface does not carry to the others; a gitmoji repo still gets emoji-free code, logs, and UI strings.
+Format where it helps the reader find or compare something: headers on a document long enough to navigate, a list for items that are separate and parallel, bold for a label or a term being defined. The tells are the reverse cases: a header on a short response, bold as emphasis in running prose (highlighting a key term in a teaching context is fine), and bullets carrying an argument that a paragraph would connect. No emoji in any context: not in prose, not in code comments, not in commit messages, not in variable names, not in UI strings, not as list markers, not as status indicators in logs. An emoji is what Unicode renders as one by default, or a pictograph forced to emoji presentation with U+FE0F; typographic arrows, the command-key symbol, plain check marks and geometric shapes are text, and a bare media-control glyph standing in for a control is the `media-control-glyph` tell instead, on web and native surfaces alike. Two exceptions, both narrow: the user uses emoji first and the context calls for matching their tone, or the project's own convention requires them (a gitmoji commit history). An exception earned in one surface does not carry to the others; a gitmoji repo still gets emoji-free code, logs, and UI strings.
 
 For structural anti-patterns and examples, see `references/writing-patterns.md`.
 
@@ -152,7 +146,7 @@ For code anti-patterns with examples, see `references/code-patterns.md`. For Rea
 
 The rule that does more than every tell below: anchor the design on something real (the brand, a reference site, a screenshot the user likes) and match it; with no anchor, commit to a named direction and say what was chosen (`references/choosing-with-intent.md`). The tells are what an unanchored page reaches for. No purple-to-blue gradients (Tailwind's default). No unquestioned default sans, which now means Space Grotesk, Manrope, Outfit, and DM Sans as much as Inter and Roboto. No cookie-cutter hero sections. No three-column icon grids. These patterns primarily apply to web frontend; adjust for native mobile, desktop, and terminal UI.
 
-The strongest *emerging* design tell is the cream-background + serif-display + warm-accent "tasteful default" (sage green through 2025, rusty orange in 2026) that the previous wave of anti-AI advice converged on; it now reads as AI faster than purple. Empirically the loudest complaints are generic sameness, the un-themed shadcn/Tailwind default kit, and purple — not the memes (bento grids, mesh gradients), which the data clears as low-signal or rejected. See `references/design-patterns.md`.
+The strongest *emerging* design tell is the cream-background + serif-display + warm-accent "tasteful default", which reads as AI faster than purple. The loudest complaints are generic sameness, the un-themed shadcn/Tailwind default kit, and purple, not the memes (bento grids, mesh gradients), which the data clears as low-signal or rejected.
 
 Every element must serve the design. Forms need error states, validation, and accessible labels. Navigation needs keyboard support. Check color contrast (4.5:1 for normal text, 3:1 for large text and UI components). Design the empty state and error state, not just the populated view. Write specific microcopy. Use design tokens, not magic numbers.
 
@@ -174,19 +168,19 @@ or the native tells to web files.
 
 ## Quick Self-Check
 
-This is the canonical minimum check. `references/self-check.md` carries the full checklists by output type and points back here rather than keeping a second copy, because two lists claiming to be the same minimum drift apart.
+This is the canonical minimum check; `references/self-check.md` carries the full checklists by output type.
 
 Before handing back in-scope output (user-facing prose, UI work, or a review target), run through:
 
 - First word of the response: sycophantic or throat-clearing?
-- No single-hit words from `references/banned-words.md` in user-facing prose, and no cluster word used twice? (the same cluster-tier word twice in one document is the finding; the plain-word preferences in that file are not a check)
+- No single-hit words from `references/banned-words.md` in user-facing prose, and no cluster word used twice?
 - Sentence lengths vary?
 - Not forcing lists to exactly three items?
-- Em dashes counted in user-facing prose? (the scanner fires at five or more AND four per 1,000 words; a lone correct dash is clean; an internal document is out of scope)
+- Em dashes in user-facing prose below the scanner's threshold (§ Punctuation)?
 - No "It's not just X, it's Y" antithesis (the strongest sentence tell)?
 - Active voice with concrete subjects (passive fine when appropriate)?
-- Uncertainty stated where it is real? (what was not verified, what could still fail; false confidence is the mirror tell)
-- No summary or recap at the end restating what the reader just read? (a closing message that carries results the reader has not seen is the deliverable, not a recap)
+- Uncertainty stated where it is real? (what was not verified, what could still fail)
+- No recap at the end restating what the reader just read?
 - No emoji anywhere: prose, code, comments, commits, logs, UI strings?
 - Code comments explain *why*, not *what*?
 - No unnecessary abstractions or premature patterns?
@@ -194,6 +188,7 @@ Before handing back in-scope output (user-facing prose, UI work, or a review tar
 - No SQL injection, XSS, hardcoded credentials, or eval with user input?
 - UI: focus indicator present, alt text written, contrast checked, pinch zoom not locked, no positive tabindex?
 - Design choices specific to the project, not AI defaults?
+- If rewriting existing prose: compared with the original for facts lost, changed or added, and for length?
 - If modifying existing code: changed only what was asked? Tests fix the code, not weakened assertions?
 
-For the data behind which tells matter most and which to apply with restraint, see `references/empirical-rankings.md`. For which tells the scanner reaches and which need an agent or a runtime, see the coverage matrix in that file. For the positive direction (what to choose instead of a default), see `references/choosing-with-intent.md`.
+The coverage matrix in `references/empirical-rankings.md` says which tells the scanner reaches and which need an agent or a runtime.
