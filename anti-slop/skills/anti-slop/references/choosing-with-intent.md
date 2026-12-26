@@ -36,11 +36,9 @@ Code has far less aesthetic latitude than prose or UI. There is rarely a tastefu
 1. **Feed the surrounding code first.** The module being extended, the nearest sibling, how the project handles errors and logging, its naming vocabulary. A change that follows existing patterns is small and invisible; one that ignores them is the 2000-line PR that should have been 50.
 2. **State the real requirement, not the demo.** Name the real inputs, failure modes, and integration. Vague requirements produce the sample-app shape: one page, dummy data, no backend.
 3. **Verify what a regex cannot. The two questions that catch most bugs.**
-   - *Does it call anything that doesn't exist?* Run it. Resolve every import and method against real docs, not the model's confidence. `tsc --noEmit` + eslint, `mypy` + a real import, `go build ./...` + `go vet`, `cargo check` + clippy. This is the one verification prose and design do not get; lean on it. Hallucinated APIs are the #2 code tell and no regex sees them.
+   - *Does it call anything that doesn't exist?* Run it where the project's rules send builds. Resolve every import and method against real docs, not the model's confidence. `tsc --noEmit` + eslint, `mypy` + a real import, `go build ./...` + `go vet`, `cargo check` + clippy. This is the one verification prose and design do not get; lean on it. Hallucinated APIs are the #2 code tell and no regex sees them.
    - *Does it match how this repo already does things?* Read the diff against neighboring code. A new logging approach or error pattern mid-file is the style-mismatch tell.
 4. **If you cannot explain a line, do not ship it.** Advanced code beside beginner mistakes that no one can account for is the mixed-skill tell.
-
-Audit order for code, because code (unlike prose) runs: **build/type-check first** (catches hallucinated APIs, the loudest bug, invisible to any scanner), **scan second** (surface tells), **read the diff third** (shape, over-engineering, repo-fit). The scanner is the cheap second pass, never the first.
 
 ## UI: choose color, type, and structure on purpose
 

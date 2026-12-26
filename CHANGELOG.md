@@ -2,6 +2,20 @@
 
 All notable changes to the anti-slop plugin. Versions match `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `anti-slop/.claude-plugin/plugin.json`, the SKILL.md frontmatter, and `anti-slop/scripts/package.json` — all five are bumped together. (It was five, then four when 2.0.0 removed the MCP Server constructor, then five again when 2.2.1 brought the scanner's package.json under the same gate.)
 
+## 2.5.4-vb.1 (fork)
+
+- Merged upstream 2.5.4 (reviewer runs on request or for uncovered copy; reuse build output) into the VB.NET fork; fork features unchanged.
+
+## 2.5.4 - 2026-12-22
+
+- The `slop-detector` agent reviews what the user asks to have reviewed, and finished copy that
+  many people will read and no other reviewer covers. Before, the skill sent it to every finished
+  file, diff and pull request.
+- For code, the skill and `/slop-check` use the build or type-check output the change already has
+  instead of asking for a build before each scan.
+- The rankings refresh runs when a new model makes a ranked tell doubtful, not every quarter. No
+  scanner rule, fixture or baseline changed.
+
 ## 2.5.3-vb.1 (fork)
 
 - Merged upstream 2.5.3 (style rewrites keep facts and length; the skill states each rule once) into the VB.NET fork; fork features unchanged.

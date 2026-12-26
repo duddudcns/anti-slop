@@ -37,12 +37,13 @@ node audit.mjs after rules         # one battery
 JEV_FRESH=1 node audit.mjs after   # bypass the cache to measure jitter
 ```
 
-A full run is about 450 requests and 600,000 input tokens on `jev-1.13.0`, which costs a
+A full run is about 500 requests and 950,000 input tokens on `jev-1.16.0`, which costs a
 few cents and takes under two minutes at four concurrent requests. The model id is pinned in
-`questions.mjs`; the script warns if the API resolves a different version, because tuned
-thresholds drift across releases. Probabilities move about 0.03 between identical calls, so
-the report keeps a review band (0.45 to 0.65) around the 0.65 flag line and a before/after
-comparison should only read a change larger than that.
+`questions.mjs`; the script warns if the API resolves a different version. Each question has its
+own review and flag lines there (`LINES`), because every version reads each question on its own
+scale: to change the version, run the audit on both and set each line where the new one flags
+about the same share. Never compare a report with one from another version. Probabilities move
+about 0.03 between identical calls, so a before/after comparison should only read a change larger than that.
 
 When a passage named in `pairs.mjs` is rewritten, its `locate` string has to be repointed
 at the new paragraph; the script fails loudly on a stale locator rather than skipping it.

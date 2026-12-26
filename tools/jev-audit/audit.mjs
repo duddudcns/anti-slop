@@ -11,7 +11,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   MODEL, READER, SECTION_QUESTIONS, WORD_QUESTIONS, PHRASE_QUESTIONS, RULE_QUESTIONS,
-  PAIR_QUESTIONS, GAP_QUESTIONS, FLAG, REVIEW_LOW, ACTION_EDIT, ACTION_REWRITE,
+  PAIR_QUESTIONS, GAP_QUESTIONS, flagged, doubted, ACTION_EDIT, ACTION_REWRITE,
 } from "./questions.mjs";
 import { GAP_CANDIDATES } from "./candidates.mjs";
 import { PAIRS } from "./pairs.mjs";
@@ -403,29 +403,29 @@ function report(all) {
     lines.push("", `Overall mean action: ${fmt(overall)} over ${s.length} chunks; ${s.filter((r) => r.action >= ACTION_EDIT).length} chunks at edit or above, ${s.filter((r) => r.action >= ACTION_REWRITE).length} at rewrite.`, "");
     lines.push("### Ranked chunks (action score, then flagged conditions)", "");
     const ranked = [...s].sort((x, y) => y.action - x.action || flags(y).length - flags(x).length);
-    lines.push("| # | File | Section | Words | Action | Conf | Flags (>= 0.65) | Review band (0.45-0.65) |", "|--:|---|---|--:|--:|--:|---|---|");
+    lines.push("| # | File | Section | Words | Action | Conf | Flags | Review band |", "|--:|---|---|--:|--:|--:|---|---|");
     ranked.forEach((r, i) => {
       lines.push(`| ${i + 1} | ${r.file} | ${r.heading} | ${r.words} | ${fmt(r.action)} | ${fmt(r.action_conf)} | ${flags(r).join(", ")} | ${band(r).join(", ")} |`);
     });
     lines.push("");
-    lines.push("### Condition frequency (share of chunks flagged >= 0.65)", "");
+    lines.push("### Condition frequency (share of chunks flagged; lines in questions.mjs)", "");
     for (const k of Object.keys(s[0].nouls)) {
-      const n = s.filter((r) => r.nouls[k] >= FLAG).length;
+      const n = s.filter((r) => flagged(k, r.nouls[k])).length;
       lines.push(`- ${k}: ${n}/${s.length} (${Math.round((100 * n) / s.length)}%)`);
     }
     lines.push("");
   }
   if (all.words) {
-    lines.push("## Banned words: entries Jev reads as ordinary or precise (ordinary >= 0.65 or loses_meaning >= 0.65)", "");
+    lines.push("## Banned words: entries Jev reads as ordinary or precise", "");
     lines.push("| Word | Section | Ordinary | Loses meaning | Suggested |", "|---|---|--:|--:|---|");
-    for (const w of all.words.filter((w) => w.ordinary >= FLAG || w.loses_meaning >= FLAG)) lines.push(`| ${w.word} | ${w.section} | ${fmt(w.ordinary)} | ${fmt(w.loses_meaning)} | ${w.suggested} |`);
-    lines.push("", `Total words ${all.words.length}; flagged ${all.words.filter((w) => w.ordinary >= FLAG || w.loses_meaning >= FLAG).length}; mean ordinary ${fmt(all.words.reduce((a, w) => a + w.ordinary, 0) / all.words.length)}.`, "");
+    for (const w of all.words.filter((w) => flagged("word_ordinary", w.ordinary) || flagged("loses_meaning", w.loses_meaning))) lines.push(`| ${w.word} | ${w.section} | ${fmt(w.ordinary)} | ${fmt(w.loses_meaning)} | ${w.suggested} |`);
+    lines.push("", `Total words ${all.words.length}; flagged ${all.words.filter((w) => flagged("word_ordinary", w.ordinary) || flagged("loses_meaning", w.loses_meaning)).length}; mean ordinary ${fmt(all.words.reduce((a, w) => a + w.ordinary, 0) / all.words.length)}.`, "");
   }
   if (all.phrases) {
-    lines.push("## Banned phrases: entries Jev reads as ordinary or meaningful (ordinary >= 0.65 or carries_meaning >= 0.65)", "");
+    lines.push("## Banned phrases: entries Jev reads as ordinary or meaningful", "");
     lines.push("| Phrase | Section | Ordinary | Carries meaning |", "|---|---|--:|--:|");
-    for (const p of all.phrases.filter((p) => p.ordinary >= FLAG || p.carries_meaning >= FLAG)) lines.push(`| ${p.phrase} | ${p.section} | ${fmt(p.ordinary)} | ${fmt(p.carries_meaning)} |`);
-    lines.push("", `Total phrases ${all.phrases.length}; flagged ${all.phrases.filter((p) => p.ordinary >= FLAG || p.carries_meaning >= FLAG).length}; mean ordinary ${fmt(all.phrases.reduce((a, p) => a + p.ordinary, 0) / all.phrases.length)}.`, "");
+    for (const p of all.phrases.filter((p) => flagged("phrase_ordinary", p.ordinary) || flagged("carries_meaning", p.carries_meaning))) lines.push(`| ${p.phrase} | ${p.section} | ${fmt(p.ordinary)} | ${fmt(p.carries_meaning)} |`);
+    lines.push("", `Total phrases ${all.phrases.length}; flagged ${all.phrases.filter((p) => flagged("phrase_ordinary", p.ordinary) || flagged("carries_meaning", p.carries_meaning)).length}; mean ordinary ${fmt(all.phrases.reduce((a, p) => a + p.ordinary, 0) / all.phrases.length)}.`, "");
   }
   if (all.rules) {
     const r = all.rules;
@@ -434,12 +434,12 @@ function report(all) {
     lines.push("| Rule | Surface | Severity | Confidence | desc_names_fix | defect_certain | Jev cost | reader_understands | Note |", "|---|---|---|---|--:|--:|---|--:|---|");
     for (const x of r) {
       const notes = [];
-      if (x.confidence === "Hard defect" && x.defect_certain < REVIEW_LOW) notes.push("HARD but Jev doubts every match is a defect");
-      if (x.confidence === "Pattern smell" && x.defect_certain >= FLAG) notes.push("SMELL but Jev reads every match as a defect");
+      if (x.confidence === "Hard defect" && doubted("defect_certain", x.defect_certain)) notes.push("HARD but Jev doubts every match is a defect");
+      if (x.confidence === "Pattern smell" && flagged("defect_certain", x.defect_certain)) notes.push("SMELL but Jev reads every match as a defect");
       const sev = x.severity.startsWith("medium, escalating") ? "medium" : x.severity;
       if (x.cost !== sev && x.cost_p[x.cost] >= 0.6) notes.push(`Jev cost ${x.cost} vs severity ${sev}`);
-      if (x.desc_names_fix < REVIEW_LOW) notes.push("no fix in desc");
-      if (x.reader_understands < FLAG) notes.push("desc unclear");
+      if (doubted("desc_names_fix", x.desc_names_fix)) notes.push("no fix in desc");
+      if (!flagged("reader_understands", x.reader_understands)) notes.push("desc unclear");
       lines.push(`| ${x.name} | ${x.surface.split(" ")[0]} | ${sev} | ${x.confidence} | ${fmt(x.desc_names_fix)} | ${fmt(x.defect_certain)} | ${x.cost} (${fmt(x.cost_p[x.cost])}) | ${fmt(x.reader_understands)} | ${notes.join("; ")} |`);
     }
     lines.push("");
@@ -458,8 +458,8 @@ function report(all) {
   }
   return lines.join("\n");
 }
-function flags(r) { return Object.entries(r.nouls).filter(([k, v]) => (k === "gives_method" ? v < REVIEW_LOW : v >= FLAG)).map(([k]) => (k === "gives_method" ? "no_method" : k)); }
-function band(r) { return Object.entries(r.nouls).filter(([k, v]) => k !== "gives_method" && v >= REVIEW_LOW && v < FLAG).map(([k]) => k); }
+function flags(r) { return Object.entries(r.nouls).filter(([k, v]) => (k === "gives_method" ? doubted(k, v) : flagged(k, v))).map(([k]) => (k === "gives_method" ? "no_method" : k)); }
+function band(r) { return Object.entries(r.nouls).filter(([k, v]) => k !== "gives_method" && !doubted(k, v) && !flagged(k, v)).map(([k]) => k); }
 
 const all = {};
 const t0 = Date.now();

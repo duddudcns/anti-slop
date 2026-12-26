@@ -1,7 +1,7 @@
 // Every Jev question and threshold for the anti-slop audit lives here, as named constants.
 // Model pinned; probabilities are stored raw so a policy change costs no API calls.
 
-export const MODEL = "jev-1.13.0";
+export const MODEL = "jev-1.16.0";
 
 export const READER =
   "an AI coding assistant that loads this text as instructions while it writes prose, code, or user-interface markup for a software project, and that also uses the text to review such output";
@@ -253,8 +253,30 @@ export const GAP_QUESTIONS = (i) => ({
 });
 
 // ── Thresholds ──
-// Review band around each cut line, since probabilities move about 0.03 between calls.
-export const FLAG = 0.65;
-export const REVIEW_LOW = 0.45;
-export const ACTION_EDIT = 0.75; // score >= this on the 0..2 action scale means at least "edit"
-export const ACTION_REWRITE = 1.5;
+// [review band starts, flag] per question. Each version of the model reads each question on its
+// own scale, so one shared line does not work and a new MODEL needs new lines (README).
+// Probabilities move about 0.03 between identical calls.
+export const LINES = {
+  forbids_legitimate: [0.9, 0.95],
+  worse_if_literal: [0.7, 0.9],
+  no_alternative: [0.8, 0.87],
+  unclear_boundary: [0.3, 0.55],
+  no_reason: [0.57, 0.8],
+  internal_conflict: [0.5, 0.65],
+  padding: [0.8, 0.95],
+  cosmetic_as_defect: [0.3, 0.6],
+  needs_missing_input: [0.37, 0.7],
+  absolute_rule: [0.66, 0.92],
+  gives_method: [0.54, 0.8],
+  word_ordinary: [0.45, 0.8],
+  loses_meaning: [0.45, 0.85],
+  phrase_ordinary: [0.45, 0.55],
+  carries_meaning: [0.5, 0.86],
+  desc_names_fix: [0.45, 0.85],
+  defect_certain: [0.35, 0.8],
+  reader_understands: [0.4, 0.85],
+};
+export const flagged = (question, p) => p >= LINES[question][1];
+export const doubted = (question, p) => p < LINES[question][0];
+export const ACTION_EDIT = 1.15; // score >= this on the 0..2 action scale means at least "edit"
+export const ACTION_REWRITE = 1.8;

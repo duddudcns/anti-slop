@@ -41,4 +41,4 @@ Run these from `anti-slop/scripts`; there is nothing to install, lint or build.
 2. Create an annotated tag `vX.Y.Z`, then push `master` and the tag.
 3. Bump the `anti-slop` entry in `~/Claude/plugins/.claude-plugin/marketplace.json` to match.
 
-The rankings refresh is quarterly: `anti-slop/docs/rankings-refresh.md` is the runbook, and the frontmatter of `empirical-rankings.md` carries `next-due`.
+Refresh the rankings when a new model's default style makes a ranked tell doubtful; `anti-slop/docs/rankings-refresh.md` is the runbook.

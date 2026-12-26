@@ -1,6 +1,5 @@
 ---
 last-refreshed: 2026-07-03
-next-due: 2026-10
 method: docs/rankings-refresh.md
 ---
 
@@ -230,4 +229,4 @@ Three things follow, and they are the reason the table exists:
 
 1. **A clean scan is a statement about the first column only.** Every "No" in it is a family the scan was silent about, not a family it cleared.
 2. **The `slop-detector` agent owns the middle column and cannot reach the third.** Its tool grant is `Read`, `Grep`, `Glob`; the "needs runtime or build" rows are `NOT ASSESSED` on every dispatch unless the dispatcher supplies the output.
-3. **Hallucinated APIs are the only top-five tell that no layer of this plugin reaches.** They rank second among code tells by verified share. Build and type-check before either layer, and pass the result in.
+3. **Hallucinated APIs are the only top-five tell that no layer of this plugin reaches.** They rank second among code tells by verified share. Pass the agent the project's build or type-check result.

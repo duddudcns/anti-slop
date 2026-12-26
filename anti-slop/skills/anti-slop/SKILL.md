@@ -1,6 +1,6 @@
 ---
 name: anti-slop
-version: 2.5.3-vb.1
+version: 2.5.4-vb.1
 description: 'Catches AI-default tells and agentic shortcomings in user-facing output: banned vocabulary and structural cliches in prose, AI-default design and UI code, accessibility failures, and security holes or regressions in the code under review. Use when writing or revising user-facing prose (UI copy and microcopy, notifications, marketing and store listings, release notes, public docs), when designing or building UI, and when asked to review output, a file, a diff, or a PR for AI patterns ("/slop-check", "check this for AI patterns", "does this read as AI-written?"). Context-aware: yields to domain conventions and project requirements.'
 ---
 
@@ -25,7 +25,7 @@ The plugin ships three layers. Route by what the target is and what evidence is 
 |---|---|---|
 | Inline self-check | In-scope output (user-facing prose, UI work, a review target) you wrote or edited in this turn, before you hand it back | § Quick Self-Check below; `references/self-check.md` for the full checklist by output type |
 | Deterministic scan | The target is one or more files on disk | `node "${CLAUDE_PLUGIN_ROOT}/scripts/slop-scanner.mjs" scan <file...>`; a prose file the project has not listed under `userFacingProse` prints as skipped (§ Prose scope) |
-| `slop-detector` agent | A finished target (a file set, a diff, a PR, a long response) where the structural tells above need a semantic read from fresh context | Dispatch the `slop-detector` agent for the target, or run `/slop-check <target>`, which runs both layers and reports both scores. Put the target in the dispatch prompt, because the agent sees none of this conversation and has no shell, and name the reference library: `${CLAUDE_PLUGIN_ROOT}/skills/anti-slop/references` |
+| `slop-detector` agent | A review the user asked for, or finished copy or a page that many people will read and no other reviewer covers. Where a UI or code review already reads the same change, that review takes this agent's place | Dispatch the `slop-detector` agent for the target, or run `/slop-check <target>`, which runs both layers and reports both scores. Put the target in the dispatch prompt, because the agent sees none of this conversation and has no shell, and name the reference library: `${CLAUDE_PLUGIN_ROOT}/skills/anti-slop/references` |
 
 The scanner needs no install and has zero runtime dependencies. It exits 0 when clean, 1 on findings, 2 on a usage error or an unreadable path, and takes `--format json`, `--fail-on <level>`, and `--quiet`. Every finding carries its rule id, line, confidence class, and a one-line fix: apply the fix, and never delete the construct to clear the match. It reads files only, never a directory or a glob, so pipe a file list in:
 
@@ -33,7 +33,7 @@ The scanner needs no install and has zero runtime dependencies. It exits 0 when 
 git diff --name-only -z --diff-filter=d | xargs -0 node "${CLAUDE_PLUGIN_ROOT}/scripts/slop-scanner.mjs" scan
 ```
 
-Run the scan and the agent whenever both apply to a finished target, and say which one produced a given score. Output you are still writing gets the inline self-check, plus the scan once it is a file, and no agent of its own unless the user asks for a review. If the dispatch errors, or returns a refusal, an empty result, or a report with no `Review score`, dispatch it once more; after a safeguard refusal by the API, the session's own rules decide whether that runs on a different model. If it fails again, review directly against this skill, label the result as a direct review with no agent score, and say what the agent returned. For code, build and type-check before running the scan or the agent: hallucinated APIs are the second-ranked code tell by verified share and only a compiler catches them.
+Say which layer produced a given score. Output you are still writing gets the inline self-check, plus the scan once it is a file. If the dispatch errors, or returns a refusal, an empty result, or a report with no `Review score`, dispatch it once more; after a safeguard refusal by the API, the session's own rules decide whether that runs on a different model. If it fails again, review directly against this skill, label the result as a direct review with no agent score, and say what the agent returned. For code, give the agent the build or type-check output the change already has (its CI run, or one run where the project's rules send builds). Without it, hallucinated APIs are NOT ASSESSED, because only a compiler catches them.
 
 ## Prose scope
 
@@ -110,7 +110,7 @@ For structural anti-patterns and examples, see `references/writing-patterns.md`.
 
 ## Code Rules
 
-The loudest code tells are structural, not cosmetic: tutorial-shaped boilerplate, hallucinated APIs, over-engineering, and ignoring the surrounding codebase (`references/empirical-rankings.md`). A regex cannot see them. Separate how *AI-looking* a finding is from whether it is a *bug*: fix bug-class findings (swallowed errors, hallucinated calls, unfinished `// rest of your code` stubs) regardless of how they look, and never polish cosmetics while one ships. Because code runs, verify first — build and type-check to catch hallucinated APIs before scanning for surface tells. Telling a model to "write clean code" over-corrects into performed seniority (defensive checks for impossible states, a type on every local, a layer for one caller); match the level of the surrounding code instead (`references/choosing-with-intent.md`).
+The loudest code tells are structural, not cosmetic: tutorial-shaped boilerplate, hallucinated APIs, over-engineering, and ignoring the surrounding codebase (`references/empirical-rankings.md`). A regex cannot see them. Separate how *AI-looking* a finding is from whether it is a *bug*: fix bug-class findings (swallowed errors, hallucinated calls, unfinished `// rest of your code` stubs) regardless of how they look, and never polish cosmetics while one ships. Hallucinated APIs show in the project's own build or type-check, never in a scan. Telling a model to "write clean code" over-corrects into performed seniority (defensive checks for impossible states, a type on every local, a layer for one caller); match the level of the surrounding code instead (`references/choosing-with-intent.md`).
 
 ### Comments
 
@@ -184,7 +184,7 @@ Before handing back in-scope output (user-facing prose, UI work, or a review tar
 - No emoji anywhere: prose, code, comments, commits, logs, UI strings?
 - Code comments explain *why*, not *what*?
 - No unnecessary abstractions or premature patterns?
-- No unverified APIs or invented packages? (build or type-check first; no scan sees these)
+- No unverified APIs or invented packages? (the project's build or type-check shows them; no scan does)
 - No SQL injection, XSS, hardcoded credentials, or eval with user input?
 - UI: focus indicator present, alt text written, contrast checked, pinch zoom not locked, no positive tabindex?
 - Design choices specific to the project, not AI defaults?

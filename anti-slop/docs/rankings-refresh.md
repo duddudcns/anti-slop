@@ -1,11 +1,10 @@
 # Rankings Refresh Runbook
 
-Keeps `skills/anti-slop/references/empirical-rankings.md`, and the rules that lean on it, honest against a moving target. AI tells drift: vendors patch the loudest ones, writers learn them, and over-corrections become the next tells (finding 4 in the rankings file). This runbook defines a bounded quarterly refresh that a future session can execute with no prior context.
+Keeps `skills/anti-slop/references/empirical-rankings.md`, and the rules that lean on it, honest against a moving target. AI tells drift: vendors patch the loudest ones, writers learn them, and over-corrections become the next tells (finding 4 in the rankings file). This runbook defines a bounded refresh that a future session can execute with no prior context.
 
-## Cadence
+## When to run it
 
-- Quarterly. The YAML metadata header at the top of `empirical-rankings.md` carries `last-refreshed` and `next-due`. Run the refresh when `next-due` arrives.
-- Run early when a major model release or vendor announcement visibly shifts output style (example: GPT-5.1 in 2025-11 changed em-dash behavior and instruction following).
+- When a model release or vendor announcement shifts output style enough to make a ranked tell doubtful (example: GPT-5.1 in 2025-11 changed em-dash behavior and instruction following). The YAML header of `empirical-rankings.md` says when it last ran.
 - Timebox: one session, 6-12 quality sources. This is a spot-check of the existing claims plus a scan for new tells. A full corpus re-mine (the `vibecoded-design-tells` methodology of scanning millions of Reddit posts) is a separate project, out of scope here.
 
 ## Procedure
@@ -54,7 +53,7 @@ Additional axes to record per tell:
 ## Statuses
 
 - **confirmed**: multiple current, independent sources still cite it. Keep the rule as is.
-- **drifting**: still cited, but the underlying frequency is moving. Either the source patched it (vendor reduced the behavior) or humans adopted it (the tell lost specificity). Keep the rule, record the direction, and re-measure next quarter before promoting or demoting.
+- **drifting**: still cited, but the underlying frequency is moving. Either the source patched it (vendor reduced the behavior) or humans adopted it (the tell lost specificity). Keep the rule, record the direction, and re-measure at the next refresh before promoting or demoting.
 - **superseded**: no longer cited, or displaced by a successor default. Demotion or retirement candidate.
 
 ## Mapping conclusions to rule changes
@@ -81,12 +80,9 @@ The measure gate, mandatory for every scanner rule change:
    ```yaml
    ---
    last-refreshed: YYYY-MM-DD
-   next-due: YYYY-MM
    method: docs/rankings-refresh.md
    ---
    ```
-
-   `next-due` is last-refreshed plus one quarter.
 
 2. Append a new `## YYYY-MM spot-check` section at the end of the file containing:
    - one table row per checked claim: claim, status (confirmed / drifting / superseded), one-line evidence with source and date;
@@ -120,7 +116,7 @@ Writing rules that keep the delta at zero:
 ## Downstream sync: ui-craft catalogue
 
 A downstream UI plugin (`ui-craft`) distills this plugin's UI research into two files that
-must be refreshed whenever a quarterly refresh changes the UI/design section of
+must be refreshed whenever a refresh changes the UI/design section of
 `empirical-rankings.md` or the UI tells in `design-patterns.md` / `frontend-patterns.md`:
 
 - `references/catalogue/02-empirical-evidence.md` -- mirrors the UI ranking table,

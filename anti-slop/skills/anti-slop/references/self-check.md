@@ -122,7 +122,7 @@ Every item here is countable on purpose. Rhythm is the second most-cited tell an
 
 ### Verification
 
-- [ ] Built / type-checked / ran it to catch hallucinated APIs? (the loudest code bug, invisible to any scanner -- verify before scanning)
+- [ ] Project build or type-check clean, so no hallucinated APIs? (the loudest code bug, invisible to any scanner)
 - [ ] Did the "clean code" instinct add ceremony rather than remove it? (Re-read the diff for the over-correction items in § Hygiene above.)
 - [ ] All API methods verified to exist?
 - [ ] All packages verified to exist in the registry?

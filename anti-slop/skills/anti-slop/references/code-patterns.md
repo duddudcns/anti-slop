@@ -18,7 +18,7 @@ The rule the whole catalog enforces: **never polish cosmetics while a swallowed 
 
 Verified ranking (precision-adjusted share of developers who name each tell): boilerplate/tutorial-shaped code (18.6%), hallucinated APIs (11.2%), over-commenting (8.5%), over-engineering (7.8%), emoji (3.9%), style-ignores-the-codebase (3.5%), swallowed errors (3.1%). The top four are structural and **a regex cannot see them.**
 
-**Audit order, because code runs:** build/type-check first (catches hallucinated APIs, the loudest bug, invisible to any scanner), scan for surface tells second, read the diff against neighboring code third. The scanner is the cheap second pass, never the first. What does not survive verification and should **not** be flagged: left-in debug logging (the cited complaints were workflow opinions, not real cases), and over-defensive validation *when reviewing* (half the complaints are the opposite problem). See `empirical-rankings.md`.
+**Audit order, because code runs:** the project's build or type-check result first (it alone catches hallucinated APIs, the loudest bug), the scan for surface tells second, the diff against neighboring code third. What does not survive verification and should **not** be flagged: left-in debug logging (the cited complaints were workflow opinions, not real cases), and over-defensive validation *when reviewing* (half the complaints are the opposite problem). See `empirical-rankings.md`.
 
 ## Comment Slop
 
