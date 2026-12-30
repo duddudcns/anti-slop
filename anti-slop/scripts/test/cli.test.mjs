@@ -67,7 +67,7 @@ test("a text finding names its rule, line, confidence and fix", () => {
   }
 });
 
-// The header is quoted verbatim by commands/slop-check.md and the README walkthrough, so
+// The header is quoted verbatim by commands/slop-check.md and the README's sample report, so
 // it is pinned separately from the finding lines that now sit under it.
 test("the scan header line is unchanged by the finding format", () => {
   const dir = scratchDir();

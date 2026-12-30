@@ -22,7 +22,8 @@ Out of scope: `tools/jev-audit/`, a maintainer harness that never ships with the
 It reads `TYPESAFE_API_KEY` from the environment and posts plugin file contents to the
 TypeSafe API; nothing in the installed plugin does either.
 
-The scanner runs offline: no network calls, no runtime dependencies, and no writes outside
-the files it is pointed at unless `--record` or `dashboard` is used. `--record` writes
-`.anti-slop/` in the current project; `dashboard` binds a local port and writes
-`~/.anti-slop/registry.json`. Anything outside that behavior is a defect worth reporting.
+The scanner runs offline: no network calls and no runtime dependencies. It never writes to the
+files it scans, and it writes nothing at all unless `--record` or `dashboard` is used.
+`--record` writes `.anti-slop/` in the current project; `dashboard` binds a local port and
+writes `~/.anti-slop/registry.json`. Anything outside that behavior is a defect worth
+reporting.

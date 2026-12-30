@@ -1,6 +1,6 @@
 # Regression Anti-Patterns
 
-How AI coding tools break working code. The CodeRabbit State of AI vs. Human Code Generation Report (December 2025, 470 GitHub PRs) found AI PRs contain 1.7x more issues, 75% more logic errors, and 8x more performance problems than human PRs. Multiple benchmarks confirm that AI models routinely introduce regressions during long-term code maintenance.
+How AI coding tools break working code. The CodeRabbit State of AI vs. Human Code Generation Report (December 2025, 470 GitHub PRs) found that AI PRs contain 1.7x as many issues as human PRs, 75% more logic errors, and about 8x as many cases of excessive I/O.
 
 These rules apply when modifying existing code, fixing bugs, or refactoring. The core principle: **change only what was asked. Preserve everything else.** A change the request asked for is not a regression, however much behaviour it alters; the rules below are about what changes uninvited. The exceptions to every rule here live in § The Cardinal Rules (a security fix that interacts with the change, a test that encodes the wrong contract), and a rule read without them is stricter than it means to be.
 

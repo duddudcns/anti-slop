@@ -1,140 +1,137 @@
 # anti-slop
 
-A Claude Code plugin that scans for security vulnerabilities, accessibility failures, performance problems, and generic design defaults in AI-generated output.
+Finds what AI tools leave behind in code, web pages and prose: the empty `catch`, the image without alt text, the purple gradient nobody chose, the "it's not just X, it's Y".
 
-## What it does
+It is a Claude Code plugin with three parts. A scanner checks files against 102 fixed rules. An agent reads for what no rule can see. A skill holds Claude to the same rules while it writes copy or builds UI. The scanner also runs without Claude Code, in a terminal or a CI job: plain Node, nothing to install, no model, no network.
 
-Loads pattern-matching rules during content generation. The rules target failure modes documented in published research.
+It is for people who let an agent write code, interfaces or public text and want the usual slips named before somebody else finds them. It reports each one with its line and a fix, and changes your files only when you ask. It is not an AI detector: people make the same slips, and a report never says who wrote a file.
 
-On the **writing** side: vocabulary tells (the words whose frequency in published text jumped after 2022, "delve" being the one readers name most often), sycophantic openers, structural cliches, filler phrases. These rules target user-facing prose; internal documents are skipped unless a project opts them in (see Configuration).
-
-On the **code** side: SQL injection, XSS, path traversal, command injection, hardcoded credentials, `eval()`, swallowed errors, premature abstractions, comment slop, N+1 queries, missing timeouts, full library imports, `useEffect` misuse, shallow copy bugs, floating-point money, date/time errors, async race conditions.
-
-On the **frontend** side: the accessibility work a model skips when the prompt does not ask for it, so WCAG failures (unlabeled controls, missing alt text, low contrast, absent focus states), missing states (empty, error, loading), the generic AI aesthetic, CSS z-index escalation, `!important` abuse, missing `prefers-reduced-motion`, hydration mismatches, and demo-ware that only handles the happy path.
-
-On **regressions**: the fix-one-break-another pattern, test manipulation (weakening assertions to make tests pass), silent behavioral changes, and destructive operations.
-
-Rules yield to domain context. Academic writing gets its hedging language. Legal writing keeps "ensure" and "comprehensive." ML code keeps "optimize" and "converge." If a banned word is the precise technical term for what you're doing, use it.
-
-## What's included
-
-| Component | Description |
-|-----------|-------------|
-| **Skill** (`anti-slop`) | Core rules; activates on user-facing prose, UI work, and AI-pattern reviews |
-| **Agent** (`slop-detector`) | Deep semantic review, scored on five dimensions at 10 points each; a dimension the evidence cannot reach is reported NOT ASSESSED and leaves the denominator |
-| **Command** (`/slop-check`) | Manual review — point it at a file, directory, diff, or PR |
-| **Scanner CLI** (`slop-scanner.mjs`) | Fast deterministic scanner — regex-based pattern matching for banned words, phrases, design tells, native UI tells, code smells, security issues. Every finding carries its rule id, the line it sits on, its confidence class, and a one-sentence fix, in both the text and the JSON output. Four subcommands: `scan`, `history`, `stats`, `dashboard`. Zero runtime dependencies, so it runs from a clone or an installed plugin with no `npm install` |
-| **Web Dashboard** | Optional, off by default. Nothing starts on its own; `slop-scanner.mjs dashboard` starts it on demand at a per-project deterministic port, prints the URL, and serves until Ctrl-C. Shows stats about findings the scanner has caught: scan counts, severity breakdown, findings by rule, findings per scan, recent findings |
-| **13 reference files** | 55 banned-word tells in two tiers (32 flagged on a single hit, 23 only when they cluster) plus a third tier of plain-word preferences that are never flagged, ~220 banned phrases, plus pattern catalogs for writing, code, design, frontend, native (SwiftUI/UIKit) UI, regressions, density and economy, self-check checklists, empirical rankings, confidence and evidence rules, and choosing-with-intent guidance |
-
-The scanner and the agent serve different purposes. The scanner is fast — it runs regex patterns against file content and returns in milliseconds. The agent is thorough — it reads reference files, understands context, and produces a scored report with specific fixes. The `/slop-check` command runs both whenever the target resolves to files on disk: scanner first for a quick pass, then the agent for semantic analysis. Pointed at the last response, which is not a file, it runs the agent alone and reports one score.
-
-The two also report different scales, on purpose. **Scan score** (`Scan score: N/50`) is the scanner's deterministic deduction count. **Review score** (`Review score: N/M`, where M shrinks when a dimension is NOT ASSESSED) is the `slop-detector` agent's five-dimension judgment call, and neither implies the other.
-
-## The numbers
-
-- Across 470 open-source pull requests, the AI-authored ones carried **10.83 issues each against 6.45** for human-only PRs, with security issues up to **2.74x** higher, logic and correctness errors **75%** more common, and readability issues more than **3x** more frequent ([CodeRabbit](https://www.coderabbit.ai/blog/state-of-ai-vs-human-code-generation-report)).
-- A scan of deployed applications built by AI coding platforms found **2,038 critical vulnerabilities**, 400+ leaked secrets, and 175 exposures of personal data, every one of them live in production ([Escape](https://escape.tech/state-of-security-of-vibe-coded-apps)).
-- Refactoring fell from **25% of changed lines in 2021 to under 10% in 2024** as assistants wrote more of the code ([GitClear](https://www.gitclear.com/ai_assistant_code_quality_2025_research)).
-- Adam Wathan (Tailwind creator) apologized for `bg-indigo-500` being the demo default that trained every model.
-
-## Installation
-
-Inside Claude Code:
+## Install
 
 ```bash
-# Add the marketplace (the owner/repo shorthand and the full URL both work):
-/plugin marketplace add TheMizeGuy/anti-slop
-
-# Install:
-/plugin install anti-slop@anti-slop
+claude plugin marketplace add TheMizeGuy/anti-slop
+claude plugin install anti-slop@anti-slop
 ```
 
-From a shell, the same two steps are `claude plugin marketplace add TheMizeGuy/anti-slop` and `claude plugin install anti-slop@anti-slop`.
+Start a new session and type `/slop-check path/to/file.tsx`. In a session that is already open, type `/plugin` in place of `claude plugin` in both lines, then `/reload-plugins`.
 
-For development, point Claude Code at the plugin directory, which sits one level below the repo root:
-
-```bash
-claude --plugin-dir /path/to/anti-slop/anti-slop
-```
-
-Point it at the repo root instead and it loads successfully with nothing in it: the root carries a `.claude-plugin/plugin.json` of its own for version parity, but no skill, agent, or command sits beside it, and a plugin that registers nothing raises no error.
-
-### Without Claude Code
-
-The scanner is a plain Node script with zero dependencies, so it also runs straight from a clone:
+Without Claude Code, all it takes is a clone and Node 22 or newer:
 
 ```bash
 git clone https://github.com/TheMizeGuy/anti-slop
-node anti-slop/anti-slop/scripts/slop-scanner.mjs scan path/to/your/file.ts
+node anti-slop/anti-slop/scripts/slop-scanner.mjs scan path/to/file.tsx
 ```
 
-Node 22 or newer, nothing to install, nothing to build.
+## What a scan prints
 
-## Usage
+One of the samples in this repository is a [33-line React component](anti-slop/scripts/test/corpus/code/render-user-card.tsx). Inside the clone, this command scans it. Shown are three of the five findings, with long lines wrapped:
 
-The skill activates when you write or revise user-facing prose (UI copy, release notes, public docs), design or build UI, or ask for an AI-pattern review. For manual review:
+```text
+$ node anti-slop/scripts/slop-scanner.mjs scan \
+    anti-slop/scripts/test/corpus/code/render-user-card.tsx
+anti-slop/scripts/test/corpus/code/render-user-card.tsx
+Scan score: 37/50 | SOME | 5 violation(s)
+
+[HIGH] dangerouslySetInnerHTML (XSS risk) (1x)  (dangerous-inner-html, line 27, Hard defect)
+  fix: Prefer JSX children or `textContent`; where HTML is truly needed, sanitise on the way
+       in (`DOMPurify.sanitize`).
+[MEDIUM] Interpolated Tailwind class (never reaches the stylesheet) (1x)
+         (tailwind-dynamic-class, line 25, Hard defect)
+  fix: Write the complete class names and pick between them with a lookup map, so Tailwind's
+       build-time scan can see each one.
+...
+[MEDIUM] async callback passed to forEach (the promises are dropped) (1x)
+         (async-foreach, line 12, Hard defect)
+  fix: Use `await Promise.all(items.map(save))` for parallel work, or a `for...of` loop with
+       `await` where order or back-pressure matters.
+...
+```
+
+Each finding names the rule, the line, how sure the scanner is (from `Hard defect` down to `Taste note`) and what to write instead. The command then exits with 1, which is what stops a CI job. One file takes about a tenth of a second.
+
+## How it is tested
+
+- **102 rules**: 53 for web pages, 8 for Apple platforms, 28 for code, 15 for prose (two rules count in two groups, so the four numbers add up to 104). Beside them it looks for 55 words and 40 phrases and counts em dashes and emoji. All are in [`rules.mjs`](anti-slop/scripts/lib/rules.mjs).
+- **105 labeled samples**: 58 with 141 planted faults, 44 clean ones that must stay silent, and 3 with a fault that no rule covers. They are in [`test/corpus`](anti-slop/scripts/test/corpus).
+- **140 of the 141 faults found, no false alarm.** This is the [committed result](anti-slop/scripts/test/corpus/baseline.json). The miss is a React effect that sets state a few lines further down, because that rule reads one line at a time.
+- **498 tests**, with nothing to install: inside the clone, run `cd anti-slop/scripts && npm test`. They fail as soon as a rule misses a fault it used to find or raises a new false alarm. In the same folder, `npm run measure` prints the result above.
+
+Most of the samples were written for these rules. The numbers show that the rules do what they say, not how much they catch in your code. Another project's samples are the harder test: of the 450 faults that [impeccable](https://github.com/pbakaus/impeccable) labels in its own test pages, anti-slop 2.5.0 found 213 ([changelog](CHANGELOG.md#250---2026-10-26)). The agent has not been measured this way.
+
+## What it checks
+
+| | The scanner flags | The agent reads for |
+|---|---|---|
+| Code | Hardcoded credentials, `eval`, `innerHTML`, `shell=True`, `pickle` and `yaml.load`, swallowed errors, unfinished stubs, `as any`, `async` inside `forEach` | SQL injection, path traversal, N+1 queries, missing timeouts, race conditions, money in floating point, needless layers |
+| Web pages | Low contrast, missing alt text, removed focus outlines, blocked zoom, skipped headings, type under 12px, buttons that do nothing, purple gradients, untouched shadcn, Tailwind and Bootstrap defaults | Missing empty, error and loading states, a layout that would fit any product |
+| SwiftUI and UIKit | Fixed frames and font sizes, `UIScreen.main.bounds`, branching on the device type | Layout that wastes the window or breaks in another one |
+| Prose | Words and phrases that AI overuses, "not just X, it's Y", too many em dashes, emoji, leftover assistant text | Monotonous sentence rhythm, flattery, paragraphs that say nothing |
+| Changes to existing code | No rule | Tests weakened until they pass, silent changes of behavior, deleted code that was in use |
+
+**A clean scan is a floor, not a review.** The scanner sees only what a pattern in one file can decide. It has no rule for SQL injection, path traversal, N+1 queries, missing timeouts or race conditions, and it does not resolve Tailwind colors or stylesheets in other files. Neither part sees an invented API; your build or type check does. The [coverage matrix](anti-slop/skills/anti-slop/references/empirical-rankings.md#coverage-matrix) lists what each part can reach.
+
+Rules yield to the subject. Academic writing keeps its hedging, legal writing keeps "ensure" and "comprehensive", ML code keeps "converge". If a listed word is the precise term for what you mean, use it.
+
+## Use it in Claude Code
 
 ```
-/slop-check                              # review last output
-/slop-check src/components/Header.tsx    # review specific file
-/slop-check src/components/              # review a directory (expanded, capped at 50 files)
-/slop-check diff                         # review uncommitted changes
-/slop-check pr                           # review current PR
+/slop-check                              # Claude's last answer
+/slop-check src/components/Header.tsx    # one file
+/slop-check src/components/              # a folder, up to 50 files
+/slop-check diff                         # everything not committed yet, new files included
+/slop-check pr                           # the pull request of this branch
 ```
 
-The dashboard is optional and never starts on its own. Run `node scripts/slop-scanner.mjs dashboard` to start it on demand; it opens at a per-project deterministic port, prints the URL, and serves in the foreground until Ctrl-C. It is the only command that opens a port. It shows stats about findings the scanner has caught: scan counts, severity breakdown, findings by rule, findings per scan, and recent findings. Scan and finding data persist in `.anti-slop/` in your project directory (`scan-log.json` for findings, `scores.json` for per-scan records), and scans leave no trace there unless you opt in with `--record`. If you're working across multiple projects, the dashboard shows tabs for all active projects; that index lives in a single `~/.anti-slop/registry.json` outside any project, written only by the `dashboard` command (it registers the project on start, prunes dead entries while it serves, and unregisters on exit) and never by a scan, and `ANTI_SLOP_REGISTRY_DIR` points it somewhere else.
+`/slop-check` runs the scanner, sends the `slop-detector` agent to read the same files, and shows both reports. It fixes nothing until you ask. Claude's last answer is not a file, so there the agent works alone.
 
-### CI usage
+The two scores measure different things. `Scan score: N/50` starts at 50 and loses 5, 2 or 1 points per finding, by severity. `Review score: N/M` is the agent's judgment on directness, specificity, authenticity, economy and soundness, ten points each; what it could not assess is left out of the total.
 
-The scanner is a plain Node CLI with no dependencies, so pre-commit hooks and CI gates can call it directly (paths below are relative to the plugin root; from a clone of this repo, prefix with `anti-slop/`):
+The `anti-slop` skill needs no command. Claude loads it when it writes UI copy, release notes or public docs, when it builds UI, and when you ask whether something reads as AI-written.
+
+The plugin has no hooks and no MCP server. It adds a few hundred tokens to every session; `claude plugin details anti-slop` shows the estimate. A scan calls no model. A review does, and the agent first reads at least 7,000 words of the 13 [reference files](anti-slop/skills/anti-slop/references), and more for each kind of content under review.
+
+## Use it in CI
+
+Run this in your project's root. It puts a clone beside the project, scans the files the branch changed, and fails on findings of high severity:
 
 ```bash
-node scripts/slop-scanner.mjs scan [options] <file...>
-
-# Typical CI usage: scan only what changed (--diff-filter=d skips deleted files,
-# which would otherwise abort the scan as unreadable)
-git diff --name-only -z --diff-filter=d origin/main... | xargs -0 -r node scripts/slop-scanner.mjs scan --fail-on high
+git clone --depth 1 https://github.com/TheMizeGuy/anti-slop ../anti-slop
+git diff --name-only -z --diff-filter=d origin/main... |
+  xargs -0 -r node ../anti-slop/anti-slop/scripts/slop-scanner.mjs scan --fail-on high
 ```
 
-Options:
+`--diff-filter=d` leaves out deleted files, which would stop the scan. Add `--branch` and a release tag to the clone to pin a version. The general form is `slop-scanner.mjs scan [options] <file...>`, with these options:
 
-- `--format text|json`: output format (default `text`)
-- `--fail-on any|high|medium|low|none`: minimum severity that triggers a nonzero exit (default `any`)
-- `--record`: write findings to `.anti-slop/scan-log.json` and `scores.json`, which is what `history` and `stats` read back. Default is off; a CI scan leaves no trace in your project directory unless you opt in
-- `--quiet`: suppress stdout, exit code only. The one exception is a run that scanned nothing because prose scope skipped every file given: the skip hint still goes to stderr, so a run that read no files cannot pass silently
-- `--prose-scope user-facing|all`: whether prose files (`.md`, `.mdx`, `.txt`, `.rst`) are scanned. The default, `user-facing`, scans only the files listed under `userFacingProse` in `.anti-slop/config.json` and reports the rest as `skipped`; `all` scans every prose file. A skipped file is never reported as clean, is never recorded, and never affects the exit code. `ANTI_SLOP_PROSE_SCOPE` and the config key `proseScope` set the same thing; the flag outranks both
-- `-h`, `--help`: print the usage block, including this option list and the exit codes
+- `--format text|json`: output format, `text` by default.
+- `--fail-on any|high|medium|low|none`: the lowest severity that makes the exit code nonzero, `any` by default. `medium` keeps the mildest findings in the report without failing the build.
+- `--prose-scope user-facing|all`: whether prose files are scanned; see [Configuration](#configuration).
+- `--record`: writes the findings to `.anti-slop/` in your project for `history`, `stats` and `dashboard`. Without it a scan writes nothing.
+- `--quiet`: prints nothing, exit code only. If prose scope skipped every file given, one line on stderr still says so.
+- `-h`, `--help`: the full option list.
 
-Exit codes: `0` clean or below the `--fail-on` threshold, `1` findings at or above the threshold, `2` usage error or unreadable file. The CLI takes files only, with no glob or directory recursion, so compose it with your own file list as in the `git diff` example above.
+Exit codes: `0` nothing at or above the threshold, `1` findings, `2` a usage error or a file it cannot read. It takes files only, no folders and no globs, so pass it a list as above.
 
-Output: the report goes to stdout, as text or as one JSON object with `--format json`, so it pipes cleanly. Coverage notes go to stderr in text mode and into the JSON `coverage` array (`[{ "note", "files" }]`). A note names what a static scan of that file type cannot see: on a component file (`.tsx`, `.vue` and kin) the contrast and type rules read declared CSS, inline styles and CSS-in-JS only, so Tailwind utilities and stylesheets in other files are not resolved; on a stylesheet the markup rules do not apply; on a non-UI code file the design rules do not run. `--quiet` drops the notes along with the report.
+The report goes to stdout. Notes on what a static scan of a file type cannot see go to stderr, or into the `coverage` array with `--format json`.
 
-For a CI gate, `--fail-on medium` keeps the lowest tier (near-bar contrast, the reading-mechanics rules, bounce easing) in the report without failing the build. The default stays `any`, so an existing gate keeps its behaviour.
+### Exceptions
 
-What a green scan does and does not mean: the scanner runs the part of the catalog a regex can decide, and that is a strict subset. Reachable SQL injection, N+1 queries, missing timeouts, sentence rhythm, and over-engineering are all in the reference catalogs and none of them are scanner rules, so a passing `scan` is a floor rather than a security review. A skipped prose file is not a scanned one: under the default prose scope, markdown and text files outside `userFacingProse` are reported as skipped and contribute nothing. The skill and the `slop-detector` agent read the full catalogs; the coverage matrix in `anti-slop/skills/anti-slop/references/empirical-rankings.md` records which rules sit in which layer.
-
-#### Deliberate exceptions
-
-A line marked `anti-slop-allow: <reason>` (or `unslop-ignore`) is exempt from every rule. The marker goes on the same line as the finding, in whatever comment syntax the file already uses:
+A line with `anti-slop-allow: <reason>` (or `unslop-ignore`) is exempt from every rule. The marker goes on the line of the finding, in whatever comment syntax the file uses:
 
 ```js
-const DEMO_KEY = "sk-test-0000"; // anti-slop-allow: fixture for the auth test
+const DEMO_API_KEY = "demo-key-2026"; // anti-slop-allow: fixture for the auth test
 ```
 
 To waive one rule and keep the others reading the line, name it before ` -- ` and the reason:
 
-```html
-<h1 class="bg-clip-text text-transparent bg-gradient-to-r from-amber-600 to-red-700"><!-- anti-slop-allow: gradient-text -- wordmark from the identity guide -->Halcyon</h1>
+```css
+.wordmark { background-clip: text; } /* anti-slop-allow: gradient-text -- our own wordmark */
 ```
 
-Every id before the ` -- ` must be a real rule id; a waiver that names an unknown one suppresses nothing, and the CLI prints a note on stderr naming the id. The prose rules (banned words and phrases, text constructs, em-dash density, emoji) treat any marker as line-wide.
-
-The regex accepts the marker with or without a reason. Write one anyway: the marker outlives the person who added it, and the reason is what tells the next reader whether it still holds. Exempt lines are not invisible either, since `slop-scanner.mjs stats` reports per-rule active versus suppressed counts, so a gate that is quietly being argued out of firing still shows up.
+Every id before the ` -- ` must be a real rule id. A waiver with an unknown one suppresses nothing, and a note on stderr names it. The prose rules treat any marker as exempting the whole line. The scanner accepts a marker without a reason; write one anyway, for whoever has to decide later whether it still holds. `slop-scanner.mjs stats` counts what was suppressed, so a gate that is slowly being argued away still shows.
 
 ### Configuration
 
-Drop a `.anti-slop/config.json` in your project to adjust scanner and dashboard behavior:
+Put a `.anti-slop/config.json` in your project:
 
 ```json
 {
@@ -145,58 +142,50 @@ Drop a `.anti-slop/config.json` in your project to adjust scanner and dashboard 
 }
 ```
 
-`allowedWords` exempts specific banned words (including hyphenated ones like `cutting-edge`) the scanner would otherwise flag; it does not cover banned phrases. `dashboard` set to `false` disables the web dashboard entirely; omit it (or set it to `true`) to leave the dashboard available on demand.
+- `allowedWords`: words from the list that are fine in this project. It does not cover phrases.
+- `proseScope`: whether prose files (`.md`, `.mdx`, `.txt`, `.rst`) are scanned. The writing rules are meant for text that readers outside the project see, and most Markdown in a repository is not that. So `user-facing`, the default, scans only the files listed in `userFacingProse` and prints the rest as `skipped (prose scope: user-facing)`, never as clean; a skipped file does not change the exit code. `all` scans every prose file. The `--prose-scope` option outranks the `ANTI_SLOP_PROSE_SCOPE` variable, which outranks this key. Code files are scanned either way.
+- `userFacingProse`: globs relative to the folder the scanner runs in, which is also where it looks for this file, so run it from the project root. They ignore case. `**` crosses folders, `*` and `?` stay within one: `docs/release-notes/**` takes a folder, `**/*.md` every Markdown file, `README.md` only the one in the root.
+- `dashboard`: `false` switches the dashboard off.
 
-`proseScope` decides whether prose files (`.md`, `.mdx`, `.txt`, `.rst`) are scanned at all. The writing rules target user-facing prose, and most markdown in a working repository is not that: specs, plans, decision logs, evidence, handoffs, changelogs. Under `user-facing` (the default since 2.3.0) the scanner skips every prose file except those matching a glob in `userFacingProse`, and prints them as `skipped (prose scope: user-facing)` rather than clean. The globs are relative to the directory the scanner runs in, which is also where it reads `.anti-slop/config.json`, so run it from the project root. They ignore case and support `**` (crosses directories), `*` and `?` (within one path segment): `docs/release-notes/**` opts in a directory, `**/*.md` opts in every markdown file, `README.md` opts in the root README only. `all` restores the pre-2.3.0 behaviour and scans every prose file. Precedence: `--prose-scope`, then the `ANTI_SLOP_PROSE_SCOPE` environment variable, then this key, then the default. Code files are not affected by any of this; their comment rules run under either scope.
+### Dashboard
 
-## Walkthrough
+`slop-scanner.mjs dashboard`, run from your project's root, serves a local page with the findings recorded there: scans, severities, findings by rule and over time. It is the only command that opens a port. It starts only when you run it and stops with Ctrl-C. Each project gets a port of its own, and the page has a tab for every project whose dashboard is running; that list is in `~/.anti-slop/registry.json`, or where `ANTI_SLOP_REGISTRY_DIR` points.
 
-A worked example, start to finish:
+## Where the rules come from
 
-1. Install the plugin (see Installation above) and open Claude Code in a project.
-2. Ask Claude to write UI copy, a README, or a UI component. The `anti-slop` skill activates for that user-facing work; no command is needed for this pass.
-3. Run a manual review on a specific file: `/slop-check src/components/Header.tsx`.
-4. Claude Code first runs the deterministic scanner (`slop-scanner.mjs scan`). A finding-bearing file returns output shaped like:
+Where counts exist, they decide how much a tell weighs. They come from three studies of public Reddit posts, [vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells), which measured what people name when they call a text, a program or a page AI-made. [`empirical-rankings.md`](anti-slop/skills/anti-slop/references/empirical-rankings.md) has the tables, and also the popular tells that the data does not support, such as bento grids. The contrast rules compute WCAG 1.4.3. Many of the other design rules restate checks from impeccable.
 
-   ```
-   src/components/Header.tsx
-   Scan score: 40/50 | SOME | 4 violation(s)
+Why bother, in other people's numbers:
 
-   [LOW] Banned AI-tell word "leverage" found 2x  (leverage, line 8, Pattern smell)
-     fix: Say the plain thing; a lone hit is the writer's prose and only a cluster is the tell
-   [MEDIUM] z-index escalation (999+) (1x)  (z-index-escalation, line 12, Quality defect)
-     fix: Use a named scale (`--z-dropdown: 100`, `--z-modal: 200`), or move the element in the tree so it stacks without a magic number.
-   [HIGH] Possible hardcoded credential (1x)  (hardcoded-secret, line 3, Pattern smell)
-     fix: Read it from the environment or a secrets manager, and rotate any value that reached a commit
-   [MEDIUM] useEffect setting state (likely derived state) (1x)  (useeffect-setstate, line 9, Pattern smell)
-     fix: Derive the value during render instead of storing it; keep the effect for work that genuinely reaches outside React.
-   ```
+- In 470 open-source pull requests, those written with AI had 10.83 issues each, those by humans alone 6.45 ([CodeRabbit, 2025](https://www.coderabbit.ai/blog/state-of-ai-vs-human-code-generation-report)).
+- A test of about 1,400 public vibe-coded apps found 34,232 vulnerabilities, more than 400 exposed secrets and 175 exposures of personal data ([Escape, 2025](https://escape.tech/state-of-security-of-vibe-coded-apps)).
+- Refactoring fell from 25% of changed lines in 2021 to less than 10% in 2024 ([GitClear, 2025](https://www.gitclear.com/ai_assistant_code_quality_2025_research)).
+- "I'd like to formally apologize for making every button in Tailwind UI `bg-indigo-500` five years ago, leading to every AI generated UI on earth also being indigo." ([Adam Wathan](https://x.com/adamwathan/status/1953510802159219096), who created Tailwind CSS)
 
-   Each finding takes two lines: the offence, then the rule id, the line, the confidence class, and the remediation. A clean file reports `src/components/Header.tsx: clean` and exits 0.
-5. Claude then dispatches the `slop-detector` agent for the semantic pass the scanner cannot do (sentence rhythm, sycophancy, tutorial-shaped code, hallucinated APIs). The agent replies with its own `Review score: N/M` on the five judgment dimensions (directness, specificity, authenticity, economy, soundness) plus concrete fixes per finding.
-6. Claude presents both scores together, labeled (`Scan score` and `Review score` measure different things and are not comparable), and applies fixes only when you ask for them.
-7. Optional: run `slop-scanner.mjs stats` for per-rule active vs suppressed counts, `history` for recent scores, or `dashboard` for the same over time in a browser.
+## Limits
+
+It is tuned for Python, TypeScript, JavaScript, CSS and English prose, with a rule set for Apple platforms. Design rules run only on web files and native rules only on `.swift`, `.m` and `.mm` files. Coverage is thin for Rust, Go, C and C++, for Jetpack Compose, for ML pipelines and for text in other languages.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `/slop-check` runs but no scan output appears | The command could not run `node`, or the plugin path is wrong | Confirm `node` is on PATH and that `scripts/slop-scanner.mjs` exists in the installed plugin directory; the scanner needs no install step of its own |
-| Every file scans clean even when it clearly has banned words | A `.anti-slop/config.json` in the project lists the word under `allowedWords`, or the lines carry `anti-slop-allow: <reason>` / `unslop-ignore` (see Deliberate exceptions above) | Check the project's `.anti-slop/config.json` and the inline markers; both are intentional per-project overrides, not bugs. `slop-scanner.mjs stats` lists what is being suppressed |
-| A markdown or text file prints `skipped (prose scope: user-facing)` | Prose files are scanned only when opted in (since 2.3.0; see Configuration) | List the file under `userFacingProse` in `.anti-slop/config.json`, set `proseScope` to `all`, or pass `--prose-scope all` for one run |
-| `dashboard` prints "Dashboard is disabled" | `.anti-slop/config.json` has `"dashboard": false` | Remove the key or set it to `true`, then run the command again |
-| `dashboard` reports "could not be started (no available port)" | No free port in the dashboard's deterministic per-project range | Free up local ports or retry; the dashboard is optional and scan/review still work without it |
-| CI scan exits 2 | A path in the file list is unreadable (often a deleted file from a diff) | Use `--diff-filter=d` on `git diff` before piping into `slop-scanner.mjs scan`, as shown in the CI usage example |
-| `npm test` fails with import errors from files you never wrote | The bare `node --test` runner was used instead of `npm test` | Always run `npm test` from `anti-slop/scripts` — `test/corpus/` intentionally contains samples with broken imports that only the project's own test runner knows to skip |
+| `/slop-check` runs but no scan output appears | The command could not run `node`, or the plugin path is wrong | Check that `node` is on the PATH and that `scripts/slop-scanner.mjs` exists in the installed plugin |
+| A file scans clean although it clearly has listed words | The project's `.anti-slop/config.json` allows them, the lines carry a marker (see [Exceptions](#exceptions)), or a word from the milder list appears only once | `slop-scanner.mjs stats` lists what is being suppressed in recorded scans |
+| A Markdown or text file prints `skipped (prose scope: user-facing)` | Prose files are scanned only when the project lists them | Add the file to `userFacingProse`, or pass `--prose-scope all` for one run |
+| A CI scan exits with 2 | A path in the list cannot be read, often a file the diff deleted | Use `--diff-filter=d` on `git diff`, as in the example above |
+| `dashboard` prints "Dashboard is disabled" | `.anti-slop/config.json` has `"dashboard": false` | Remove the key and run the command again |
 
-## Scope
+## Changes, contributing, security
 
-Tuned for web-centric code (Python, TypeScript, JavaScript, CSS) and English prose, plus a layout and adaptation rule set for Apple platforms (`anti-slop/skills/anti-slop/references/native-ui-patterns.md`) that runs on `.swift`, `.m`, and `.mm` files. Design tells run on web extensions only and native tells on Apple extensions only, so neither vocabulary is matched against the other's files. Limited coverage for systems languages (Rust, Go, C/C++), Jetpack Compose, ML pipelines, and non-English text: there, apply the underlying principles (specificity, economy, correctness) rather than the word lists.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version, with the measurements.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to run the tests, and the order for changing a rule.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability, and what the scanner reads and writes.
 
 ## Third-party notices
 
-Impeccable (https://github.com/pbakaus/impeccable), Copyright 2025 Paul Bakaus, Apache-2.0; detection thresholds and exemptions re-expressed, no code copied. Several scanner rules restate impeccable's detection rules as of commit 3671d50f0 in this repository's own code: the contrast, side-stripe, type-floor, reading-mechanics, bounce-easing, pulsing-dot, marquee, background-pattern, radial-halo, gray-on-color, skipped-heading, glow and card-trio detectors and the DESIGN.md reader with its design-system-font rule, with its lessons on comment blanking, class-set scope, unknown values and rule-scoped waivers. The header of `anti-slop/scripts/lib/design-detect.mjs` names the rules re-expressed. The Apache License, Version 2.0 is at http://www.apache.org/licenses/LICENSE-2.0.
+Rules, word lists, figures and test pages come in part from four other projects: [vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells) (MIT, Copyright (c) 2026 Carter Johnson), [stop-slop](https://github.com/hardikpandya/stop-slop) (MIT, Copyright (c) 2025 Hardik Pandya), [impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0, Copyright 2025 Paul Bakaus) and [VibeCurb](https://github.com/Yu-369/VibeCurb) (MIT, Copyright (c) 2026 Yu-369). [THIRD-PARTY-NOTICES.md](anti-slop/THIRD-PARTY-NOTICES.md) says what came from where and under which terms.
 
 ## License
 
-MIT
+[MIT](LICENSE)

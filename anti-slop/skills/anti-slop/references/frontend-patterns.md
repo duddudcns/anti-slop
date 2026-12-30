@@ -1,6 +1,6 @@
 # Frontend Anti-Patterns
 
-Patterns specific to frontend frameworks, CSS, performance, HTML semantics, and UX that AI generates incorrectly. A 2025 University of Michigan study found 70-80% of AI-generated UI fails WCAG AA without explicit accessibility instructions. Deque Systems (2024) reported 3-5x more accessibility violations per page in AI code than hand-authored code. A 500-repository audit by StackInsight found 86% of frontend repos have at least one missing cleanup pattern.
+Patterns specific to frontend frameworks, CSS, performance, HTML semantics, and UX that AI generates incorrectly. The accessibility entries rest on WCAG itself, not on a failure rate. For missing cleanup there is a count: a 2026 scan of 500 public frontend repositories, whoever wrote them, found at least one case in 86% ([StackInsight](https://stackinsight.dev/blog/memory-leak-empirical-study/)).
 
 How to apply this file: these are defects rather than tells, so one instance counts, and the bug-class entries (a leak, a class that never reaches the stylesheet, a hydration mismatch) come before anything cosmetic. Check which framework and browser versions the project actually runs before flagging a modern-CSS or React idiom as missing; a project on an older browser floor is not wrong for staying off `@container`.
 
@@ -52,7 +52,7 @@ const handleClick = () => {
 
 ### Missing useEffect Cleanup
 
-86% of frontend repos have at least one missing cleanup (500-repo study). Top offenders: timers (44%), event listeners (19%), subscriptions (14%).
+Of the missing cleanups in the 500-repository scan above, 44% were timers, 19% event listeners and 14% subscriptions.
 
 ```jsx
 // BAD (memory leak)
@@ -73,7 +73,7 @@ AI generates 300-500 line components that handle fetching, state, business logic
 
 ### Next.js "use client" Overuse
 
-AI adds "use client" to ~80% of components, defeating React Server Components. Server components can fetch data directly, stream HTML, and reduce client bundle size. Only add "use client" when the component uses useState, useEffect, event handlers, or browser APIs.
+AI adds "use client" to components that do not need it, which defeats React Server Components. Server components can fetch data directly, stream HTML, and reduce client bundle size. Only add "use client" when the component uses useState, useEffect, event handlers, or browser APIs.
 
 AI also mixes Pages Router patterns (getServerSideProps, useRouter from next/router) with App Router patterns (app/ directory, useRouter from next/navigation). Pick one and stay consistent.
 
@@ -384,7 +384,7 @@ Unmodified shadcn/ui, Material UI, or Ant Design produces instantly recognizable
 
 ### Deprecated API Usage
 
-AI generates deprecated APIs 25-38% of the time. Examples: MUI `components` prop (use `slots`), React class components (use function components), old Chakra `width="768px"` (use responsive array syntax). Check the library's current documentation before using unfamiliar props.
+In a 2024 test on eight Python libraries, seven models chose the deprecated form of an API over its replacement in 25 to 38% of cases (arXiv 2406.09834). Examples from the frontend: MUI `components` prop (use `slots`), React class components (use function components), old Chakra `width="768px"` (use responsive array syntax). Check the library's current documentation before using unfamiliar props.
 
 ### Icon Consistency
 

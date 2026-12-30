@@ -17,7 +17,7 @@ Three independent corpus studies mined public Reddit discussion (2020-2026, via 
 | Code | ~23,000 | 11,906 posts + 11,306 comments | LLM-classified into 19 tells, adversarially re-audited |
 | UI/design | 3,214,533 | 46,971 posts + 3,033 comments | each tell verified by an independent agent |
 
-Source: the `vibecoded-design-tells` project by JCarterJohnson (MIT-licensed analysis code; Reddit text not redistributed). The numbers below are reproduced from the committed result tables. Treat the **relative ordering and gap sizes** as the signal, not the absolute percentages: this is a proxy for vocal, online developers and writers, not a representative sample of all output.
+Source: the [vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells) project by JCarterJohnson (MIT-licensed analysis code; Reddit text not redistributed). The numbers below are reproduced from the committed result tables. Treat the **relative ordering and gap sizes** as the signal, not the absolute percentages: this is a proxy for vocal, online developers and writers, not a representative sample of all output.
 
 ## Four findings that shape every rule in this plugin
 

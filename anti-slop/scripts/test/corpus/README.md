@@ -9,7 +9,8 @@ already does).
 
 - `prose/`, `code/`, `design/`, `native/` -- sample files. Design samples may live here OR
   reference the shared UI fixtures in `../fixtures/*.html` (do not duplicate or edit those
-  files -- they are owned by `scanner.test.mjs`).
+  files -- they are owned by `scanner.test.mjs`). Those five pages come from another project;
+  `THIRD-PARTY-NOTICES.md` at the plugin root names it.
 - `labels.json` -- `{ meta, fixtures }`. Each fixture is
   `{ file, modality, role, expected[], maxIncidentalFindings?, note? }`. `file` is a path
   relative to this directory (so `../fixtures/before.html` is valid). `expected[]` entries are
@@ -43,8 +44,8 @@ Clean controls and coverage boundaries carry `maxIncidentalFindings`, and it is 
 fixture. It used to be `1`, described as a tolerance rather than a hard zero -- but that slack
 was unreachable: any finding on a negative fixture is a false positive by construction, and the
 zero-tolerance per-rule gate in `corpus.test.mjs` fails the moment a baselined rule gains one.
-The aggregate precision gates would not: one false positive against design's 54 true positives
-is 0.982, inside the 0.02 tolerance.
+The aggregate precision gates would not: from 49 true positives on, one false positive stays
+inside the 0.02 tolerance.
 A dominated gate is a dead test, so the field now states the policy the suite
 actually enforces. `corpus-contract.test.mjs` enforces it, along with label/scanner grading
 drift and the scorer's own arithmetic.

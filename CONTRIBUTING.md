@@ -18,6 +18,16 @@ npm run check-references   # every references/*.md citation and anchor resolves
 npm run measure            # precision and recall against the labeled corpus
 ```
 
+## Trying a change in Claude Code
+
+```bash
+claude --plugin-dir /path/to/your/clone/anti-slop
+```
+
+The path is the `anti-slop/` folder inside the clone, not the clone itself. The root has a
+`plugin.json` of its own for version parity, but no skill, agent or command beside it, so
+pointing there loads an empty plugin without an error.
+
 ## Changing a rule
 
 Rule changes are measured, not argued. Read `anti-slop/scripts/test/corpus/README.md`

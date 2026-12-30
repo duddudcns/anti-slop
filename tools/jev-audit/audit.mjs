@@ -22,7 +22,7 @@ const PLUGIN = join(REPO, "anti-slop");
 const SKILL_DIR = join(PLUGIN, "skills", "anti-slop");
 const REFS = join(SKILL_DIR, "references");
 const KEY = (process.env.TYPESAFE_API_KEY || "").trim();
-if (!KEY) { console.error("TYPESAFE_API_KEY missing (source ~/.zshenv)"); process.exit(2); }
+if (!KEY) { console.error("TYPESAFE_API_KEY is not set (see README.md)"); process.exit(2); }
 
 const label = process.argv[2];
 if (!label) { console.error("usage: node audit.mjs <label> [batteries]"); process.exit(2); }

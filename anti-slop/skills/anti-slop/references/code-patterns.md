@@ -1,6 +1,6 @@
 # Code Anti-Patterns
 
-Patterns that mark code as AI-generated. Studies measuring AI code quality (GitClear 2024, OX Security 2025) consistently find higher defect rates, more logic errors, and more security vulnerabilities in AI-generated code than in human-written code.
+Patterns that mark code as AI-generated. In CodeRabbit's comparison of 470 open-source pull requests (December 2025), those written with AI had 1.7 times as many issues and 75% more logic and correctness errors, and some kinds of security issue were up to 2.74 times as common. OX Security (October 2025) found no more vulnerabilities per line than in human code; its concern is that flawed code ships faster than anyone reviews it.
 
 How to apply this file: the class of a pattern decides its urgency (a bug is fixed before any cosmetic finding is considered), presence versus concentration decides whether one instance is a finding (a swallowed error is a finding on sight; a narrating comment is a finding when the file is full of them), and the surrounding code decides what "normal" looks like here. A pattern chosen on purpose is not a finding: mark the line `anti-slop-allow: <reason>` and move on.
 
@@ -338,7 +338,7 @@ Two named cases worth knowing: `unused-imports` generated in place of the real `
 
 **Pin what you add.** An unpinned version range, a `latest` tag in a Dockerfile, or a lockfile left out of the commit is the same defect one release later: the code that was verified is not the code that installs. Pin the version, commit the lockfile, and name the version in the pull request so the reviewer can check the same one.
 
-Sources (accessed 2026-08-23): Socket, "Slopsquatting: how AI hallucinations are fueling a new class of supply chain attacks", which reproduces the Lanyado et al. figures and the cross-registry result; arXiv 2605.17062, "The Range Shrinks, the Threat Remains: Re-evaluating LLM Package Hallucinations on the 2026 Frontier-Model Cohort".
+Sources (accessed 2026-08-23): Socket, "Slopsquatting: how AI hallucinations are fueling a new class of supply chain attacks", which reproduces the figures of Spracklen et al., "We Have a Package for You!" (arXiv 2406.10279), and the cross-registry result; arXiv 2605.17062, "The Range Shrinks, the Threat Remains: Re-evaluating LLM Package Hallucinations on the 2026 Frontier-Model Cohort".
 
 ### Deprecated API Usage
 

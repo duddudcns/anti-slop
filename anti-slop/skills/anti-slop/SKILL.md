@@ -1,6 +1,6 @@
 ---
 name: anti-slop
-version: 2.5.4-vb.1
+version: 2.5.6-vb.1
 description: 'Catches AI-default tells and agentic shortcomings in user-facing output: banned vocabulary and structural cliches in prose, AI-default design and UI code, accessibility failures, and security holes or regressions in the code under review. Use when writing or revising user-facing prose (UI copy and microcopy, notifications, marketing and store listings, release notes, public docs), when designing or building UI, and when asked to review output, a file, a diff, or a PR for AI patterns ("/slop-check", "check this for AI patterns", "does this read as AI-written?"). Context-aware: yields to domain conventions and project requirements.'
 ---
 
@@ -27,10 +27,10 @@ The plugin ships three layers. Route by what the target is and what evidence is 
 | Deterministic scan | The target is one or more files on disk | `node "${CLAUDE_PLUGIN_ROOT}/scripts/slop-scanner.mjs" scan <file...>`; a prose file the project has not listed under `userFacingProse` prints as skipped (§ Prose scope) |
 | `slop-detector` agent | A review the user asked for, or finished copy or a page that many people will read and no other reviewer covers. Where a UI or code review already reads the same change, that review takes this agent's place | Dispatch the `slop-detector` agent for the target, or run `/slop-check <target>`, which runs both layers and reports both scores. Put the target in the dispatch prompt, because the agent sees none of this conversation and has no shell, and name the reference library: `${CLAUDE_PLUGIN_ROOT}/skills/anti-slop/references` |
 
-The scanner needs no install and has zero runtime dependencies. It exits 0 when clean, 1 on findings, 2 on a usage error or an unreadable path, and takes `--format json`, `--fail-on <level>`, and `--quiet`. Every finding carries its rule id, line, confidence class, and a one-line fix: apply the fix, and never delete the construct to clear the match. It reads files only, never a directory or a glob, so pipe a file list in:
+The scanner needs no install and has zero runtime dependencies. It exits 0 when clean, 1 on findings, 2 on a usage error or an unreadable path, and takes `--format json`, `--fail-on <level>`, and `--quiet`. Every finding carries its rule id, line, confidence class, and a one-line fix: apply the fix, and never delete the construct to clear the match. It reads files only, never a directory or a glob, so pipe a file list in, here every uncommitted change to a tracked file (`git ls-files --others --exclude-standard -z` lists the new ones):
 
 ```bash
-git diff --name-only -z --diff-filter=d | xargs -0 node "${CLAUDE_PLUGIN_ROOT}/scripts/slop-scanner.mjs" scan
+git diff HEAD --name-only -z --diff-filter=d | xargs -0 node "${CLAUDE_PLUGIN_ROOT}/scripts/slop-scanner.mjs" scan
 ```
 
 Say which layer produced a given score. Output you are still writing gets the inline self-check, plus the scan once it is a file. If the dispatch errors, or returns a refusal, an empty result, or a report with no `Review score`, dispatch it once more; after a safeguard refusal by the API, the session's own rules decide whether that runs on a different model. If it fails again, review directly against this skill, label the result as a direct review with no agent score, and say what the agent returned. For code, give the agent the build or type-check output the change already has (its CI run, or one run where the project's rules send builds). Without it, hallucinated APIs are NOT ASSESSED, because only a compiler catches them.
@@ -92,7 +92,7 @@ Active voice with concrete subjects in most sentences. Passive voice is fine whe
 
 ### Rhythm and Structure
 
-Vary sentence length on purpose: a short sentence where a point lands, a long one where the ideas connect. Uniform length is the tell, and `references/self-check.md` § Rhythm carries the countable test for a draft (no run of three sentences within three words of each other; in a passage longer than five sentences, one under ten words and one over twenty-five). Count to check a draft, not as a quota to write to: a short sentence planted to satisfy the count is the over-corrected register. Break the uniform paragraph template (topic, explanation, example, transition); read only the first sentence of each paragraph, and if every one announces a topic and none makes a claim, the template is running the piece. Don't force lists to exactly three items, and don't artificially avoid three either; the tell is when *every* list in a piece lands on three. A binary contrast ("Not X. Y.") that corrects an assumption the reader held is information; one performed for drama on an undisputed point is the tell, so state Y. A hedging seesaw (position, hedge, hedge back) says nothing; take the position and give the counterpoint one sentence. These are expository-prose rules: casual and conversational registers keep their fragments and their rhythm (`references/choosing-with-intent.md`).
+Vary sentence length on purpose: a short sentence where a point lands, a long one where the ideas connect. Uniform length is the tell, and `references/self-check.md` § Rhythm carries the countable test for a draft (no run of three sentences within three words of each other; in a passage longer than five sentences, one under ten words and one over twenty-five). Count to check a draft, not as a quota to write to: a short sentence planted to satisfy the count is the over-corrected register. Break the uniform paragraph template (topic, explanation, example, transition); read only the first sentence of each paragraph, and if every one announces a topic and none makes a claim, the template is running the piece. Don't force lists to exactly three items, and don't artificially avoid three either; the tell is when *every* list in a piece lands on three. A binary contrast ("Not X. Y.") that corrects an assumption the reader held is information; one performed for drama on an undisputed point is the tell, so state Y. Its "It's not just X, it's Y" form is the strongest sentence tell. A hedging seesaw (position, hedge, hedge back) says nothing; take the position and give the counterpoint one sentence. These are expository-prose rules: casual and conversational registers keep their fragments and their rhythm (`references/choosing-with-intent.md`).
 
 ### Punctuation
 
@@ -138,7 +138,7 @@ No SQL string concatenation; use parameterized queries. No eval() or exec() with
 
 ### Regression Prevention
 
-When modifying existing code, fixing bugs, or refactoring, load and follow `references/regression-patterns.md` § The Cardinal Rules. Behaviour is preserved exactly *unless* the change is a security fix, where the old behaviour is the defect. Tests are never edited to make them pass *unless* the test itself encodes the wrong contract, in which case the fix is the test and the reason belongs in the commit message. The reference file states the conditions that qualify each.
+When modifying existing code, fixing bugs, or refactoring, load and follow `references/regression-patterns.md` § The Cardinal Rules. Change only what was asked. Behaviour is preserved exactly *unless* the change is a security fix, where the old behaviour is the defect. Tests are never edited to make them pass *unless* the test itself encodes the wrong contract, in which case the fix is the test and the reason belongs in the commit message. The reference file states the conditions that qualify each.
 
 For code anti-patterns with examples, see `references/code-patterns.md`. For React, CSS, performance, HTML semantics, and UX patterns, see `references/frontend-patterns.md`.
 
@@ -148,7 +148,7 @@ The rule that does more than every tell below: anchor the design on something re
 
 The strongest *emerging* design tell is the cream-background + serif-display + warm-accent "tasteful default", which reads as AI faster than purple. The loudest complaints are generic sameness, the un-themed shadcn/Tailwind default kit, and purple, not the memes (bento grids, mesh gradients), which the data clears as low-signal or rejected.
 
-Every element must serve the design. Forms need error states, validation, and accessible labels. Navigation needs keyboard support. Check color contrast (4.5:1 for normal text, 3:1 for large text and UI components). Design the empty state and error state, not just the populated view. Write specific microcopy. Use design tokens, not magic numbers.
+Every element must serve the design. Forms need error states, validation, and accessible labels. Navigation needs keyboard support and a visible focus indicator. Informative images need alt text. Never lock pinch zoom or use a positive `tabindex`. Check color contrast (4.5:1 for normal text, 3:1 for large text and UI components). Design the empty state and error state, not just the populated view. Write specific microcopy. Use design tokens, not magic numbers.
 
 **A remediation may never remove responsive, accessible, or motion-preference behaviour.**
 Several tells describe the default *expression* of something the interface genuinely needs,
@@ -168,27 +168,6 @@ or the native tells to web files.
 
 ## Quick Self-Check
 
-This is the canonical minimum check; `references/self-check.md` carries the full checklists by output type.
-
-Before handing back in-scope output (user-facing prose, UI work, or a review target), run through:
-
-- First word of the response: sycophantic or throat-clearing?
-- No single-hit words from `references/banned-words.md` in user-facing prose, and no cluster word used twice?
-- Sentence lengths vary?
-- Not forcing lists to exactly three items?
-- Em dashes in user-facing prose below the scanner's threshold (§ Punctuation)?
-- No "It's not just X, it's Y" antithesis (the strongest sentence tell)?
-- Active voice with concrete subjects (passive fine when appropriate)?
-- Uncertainty stated where it is real? (what was not verified, what could still fail)
-- No recap at the end restating what the reader just read?
-- No emoji anywhere: prose, code, comments, commits, logs, UI strings?
-- Code comments explain *why*, not *what*?
-- No unnecessary abstractions or premature patterns?
-- No unverified APIs or invented packages? (the project's build or type-check shows them; no scan does)
-- No SQL injection, XSS, hardcoded credentials, or eval with user input?
-- UI: focus indicator present, alt text written, contrast checked, pinch zoom not locked, no positive tabindex?
-- Design choices specific to the project, not AI defaults?
-- If rewriting existing prose: compared with the original for facts lost, changed or added, and for length?
-- If modifying existing code: changed only what was asked? Tests fix the code, not weakened assertions?
+Read in-scope output (user-facing prose, UI work, or a review target) once against the rules above before you hand it back, and state what was not verified. For a long piece or a review target, use the checklist for its type in `references/self-check.md`.
 
 The coverage matrix in `references/empirical-rankings.md` says which tells the scanner reaches and which need an agent or a runtime.

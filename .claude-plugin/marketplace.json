@@ -1,16 +1,16 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "anti-slop",
-  "description": "Claude Code plugin that catches the documented shortcomings of agentic development: security holes, accessibility failures, performance problems, and generic defaults.",
+  "description": "Claude Code plugin and dependency-free scanner for AI slop in code, UI and prose.",
   "owner": {
     "name": "TheMizeGuy"
   },
   "plugins": [
     {
       "name": "anti-slop",
-      "description": "Catches AI coding shortcomings in prose, code, and UI output.",
+      "description": "Finds AI slop in code, UI and prose: a dependency-free scanner, a reviewing agent, and a skill that holds Claude to the same rules while it writes. Yields to domain conventions.",
       "source": "./anti-slop",
-      "version": "2.5.4-vb.1",
+      "version": "2.5.6-vb.1",
       "category": "development",
       "keywords": [
         "anti-pattern",

@@ -1,6 +1,6 @@
 # Self-Check Checklists
 
-Run through the relevant checklist before finalizing output. These catch the most common AI tells. The minimum check lives in `SKILL.md` § Quick Self-Check; use the checklists here for a thorough review. Not every item applies to every output. Applying all rules mechanically creates its own detectable pattern.
+Run through the relevant checklist before finalizing output. These catch the most common AI tells. Not every item applies to every output. Applying all rules mechanically creates its own detectable pattern.
 
 Two framing rules. Judge most word and phrase tells by **concentration** — a lone hit is usually clean (see `empirical-rankings.md`) — and honor the **escape hatch**: a deliberate choice marked `anti-slop-allow:` / `unslop-ignore` is not a tell. The highest-signal tells (sentence rhythm, sycophancy, empty fluency, hallucinated APIs and citations, codebase-fit) are invisible to a word scan; read for them rather than relying on the lists.
 
@@ -257,9 +257,3 @@ Every item here is countable on purpose. Rhythm is the second most-cited tell an
 - [ ] No marketing language in functional UI?
 - [ ] No placeholder content in final output?
 - [ ] Microcopy is specific to the product and context?
-
-## Quick Pass (Minimum Check)
-
-The minimum check is the canonical list in `SKILL.md` § Quick Self-Check. Run that when pressed for time, and the relevant checklist above when reviewing properly.
-
-One copy is deliberate: two lists that claim to be the same minimum drift apart, and a minimum check that disagrees with itself is worse than no minimum check.

@@ -33,16 +33,15 @@ Review content for AI coding shortcomings: security holes, accessibility failure
    "if reviewing" condition on every review, the others only when the target is of that
    kind (names are filenames inside the resolved directory):
    - `confidence-and-evidence.md` (**read first** -- the confidence classes, presence vs concentration, the remediation floor, the evidence modes, the geometry rule, the not-assessed rule)
-   - `banned-words.md` (vocabulary scan)
-   - `banned-phrases.md` (phrase scan)
-   - `writing-patterns.md` (structural patterns)
+   - `banned-words.md` (vocabulary scan, if reviewing user-facing prose, UI copy included, or an agent's message)
+   - `banned-phrases.md` (phrase scan, if reviewing user-facing prose, UI copy included, or an agent's message)
+   - `writing-patterns.md` (structural patterns, if reviewing user-facing prose, UI copy included, or an agent's message)
    - `code-patterns.md` (code anti-patterns, if reviewing code)
    - `design-patterns.md` (design anti-patterns, if reviewing UI)
    - `frontend-patterns.md` (React, CSS, performance, HTML, UX patterns, if reviewing web frontend code or a web UI)
    - `native-ui-patterns.md` (SwiftUI/UIKit layout and adaptation tells, if reviewing native UI)
    - `density-and-economy.md` (waste rather than excess -- thresholds and measurement recipes, if reviewing UI)
    - `regression-patterns.md` (regression prevention, if reviewing code changes)
-   - `self-check.md` (checklists)
    - `empirical-rankings.md` (which tells matter most, by corpus data; which to apply with restraint; the coverage matrix saying which tells a scan can reach at all)
    - `choosing-with-intent.md` (the positive direction -- what a deliberate choice looks like)
 3. Score the content on five dimensions (1-10 each, or `NOT ASSESSED`; see § Scoring and abstention):

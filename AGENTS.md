@@ -1,8 +1,10 @@
 # anti-slop
 
-Public Claude Code plugin (GitHub `TheMizeGuy/anti-slop`, branch `master`). Develop in `~/Dev/anti-slop`; the plugin itself is the `anti-slop/` directory inside it.
+Public Claude Code plugin (GitHub `TheMizeGuy/anti-slop`, branch `master`). The plugin itself is the `anti-slop/` directory inside this repository.
 
-A push to `master` goes live here once the clone at `~/Claude/plugins/anti-slop` is pulled: every new session loads the plugin straight from that clone (a running session after `/reload-plugins`), so push only when a change is ready. Try work in progress with `claude --plugin-dir ./anti-slop` from the repo root. Installs from the public marketplace are cached by version and change only after `claude plugin update`.
+A new install takes whatever `master` holds, so push only when a change is ready. An existing install is cached by version and changes only after a version bump and `claude plugin update`. Try work in progress with `claude --plugin-dir ./anti-slop` from the repo root.
+
+The maintainer's own setup is in `CLAUDE.local.md`, which is not tracked. If it lies beside this file, read it before a push or a release.
 
 ## What ships
 
@@ -38,7 +40,8 @@ Run these from `anti-slop/scripts`; there is nothing to install, lint or build.
 ## Release
 
 1. Bump the version in five places (a test checks that they agree): the `anti-slop/skills/anti-slop/SKILL.md` frontmatter, both `plugin.json` files, `.claude-plugin/marketplace.json` and `anti-slop/scripts/package.json`. Regenerate `package-lock.json` with `npm install --package-lock-only --offline`. Add a CHANGELOG entry.
-2. Create an annotated tag `vX.Y.Z`, then push `master` and the tag.
-3. Bump the `anti-slop` entry in `~/Claude/plugins/.claude-plugin/marketplace.json` to match.
+2. If a rule, a sample or a test was added or removed, correct the counts in the README (the opening and § How it is tested). No test checks them.
+3. Create an annotated tag `vX.Y.Z`, then push `master` and the tag.
+4. Publish the GitHub release, which a tag alone does not create: `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <the CHANGELOG entry> --latest`. Join the wrapped lines of the entry first, because GitHub shows every newline in release notes as a line break.
 
 Refresh the rankings when a new model's default style makes a ranked tell doubtful; `anti-slop/docs/rankings-refresh.md` is the runbook.
